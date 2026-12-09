@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -63,11 +64,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
@@ -133,46 +134,47 @@ fun QnetMascot(active: Boolean, mood: MascotMood = MascotMood.WAITING, size: Dp 
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+            val canvasSize = this.size
             val cat = androidx.compose.ui.graphics.Path().apply {
-                moveTo(size.width * 0.18f, size.height * 0.40f)
-                lineTo(size.width * 0.24f, size.height * 0.10f)
-                lineTo(size.width * 0.43f, size.height * 0.27f)
-                quadraticTo(size.width * 0.50f, size.height * 0.23f, size.width * 0.57f, size.height * 0.27f)
-                lineTo(size.width * 0.76f, size.height * 0.10f)
-                lineTo(size.width * 0.82f, size.height * 0.40f)
-                quadraticTo(size.width * 0.88f, size.height * 0.77f, size.width * 0.50f, size.height * 0.82f)
-                quadraticTo(size.width * 0.12f, size.height * 0.77f, size.width * 0.18f, size.height * 0.40f)
+                moveTo(canvasSize.width * 0.18f, canvasSize.height * 0.40f)
+                lineTo(canvasSize.width * 0.24f, canvasSize.height * 0.10f)
+                lineTo(canvasSize.width * 0.43f, canvasSize.height * 0.27f)
+                quadraticTo(canvasSize.width * 0.50f, canvasSize.height * 0.23f, canvasSize.width * 0.57f, canvasSize.height * 0.27f)
+                lineTo(canvasSize.width * 0.76f, canvasSize.height * 0.10f)
+                lineTo(canvasSize.width * 0.82f, canvasSize.height * 0.40f)
+                quadraticTo(canvasSize.width * 0.88f, canvasSize.height * 0.77f, canvasSize.width * 0.50f, canvasSize.height * 0.82f)
+                quadraticTo(canvasSize.width * 0.12f, canvasSize.height * 0.77f, canvasSize.width * 0.18f, canvasSize.height * 0.40f)
                 close()
             }
             drawPath(cat, Color(0xFF13231F))
-            val eyeY = size.height * if (mood == MascotMood.THINKING || mood == MascotMood.SEARCHING) 0.46f else 0.48f
+            val eyeY = canvasSize.height * if (mood == MascotMood.THINKING || mood == MascotMood.SEARCHING) 0.46f else 0.48f
             val pupilShift = when (mood) {
-                MascotMood.THINKING -> Offset(-size.width * 0.018f, -size.height * 0.025f)
-                MascotMood.SEARCHING, MascotMood.VIDEO -> Offset(size.width * 0.018f, 0f)
-                MascotMood.IMAGE -> Offset(0f, size.height * 0.02f)
+                MascotMood.THINKING -> Offset(-canvasSize.width * 0.018f, -canvasSize.height * 0.025f)
+                MascotMood.SEARCHING, MascotMood.VIDEO -> Offset(canvasSize.width * 0.018f, 0f)
+                MascotMood.IMAGE -> Offset(0f, canvasSize.height * 0.02f)
                 else -> Offset.Zero
             }
-            drawCircle(Color(0xFFFFF2DB), size.minDimension * 0.055f, Offset(size.width * 0.37f, eyeY))
-            drawCircle(Color(0xFFFFF2DB), size.minDimension * 0.055f, Offset(size.width * 0.63f, eyeY))
-            drawCircle(Color(0xFF13231F), size.minDimension * 0.026f, Offset(size.width * 0.38f, eyeY) + pupilShift)
-            drawCircle(Color(0xFF13231F), size.minDimension * 0.026f, Offset(size.width * 0.64f, eyeY) + pupilShift)
-            drawCircle(Color(0xFFF0AFA2), size.minDimension * 0.035f, Offset(size.width * 0.50f, size.height * 0.57f))
+            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f, Offset(canvasSize.width * 0.37f, eyeY))
+            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f, Offset(canvasSize.width * 0.63f, eyeY))
+            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f, Offset(canvasSize.width * 0.38f, eyeY) + pupilShift)
+            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f, Offset(canvasSize.width * 0.64f, eyeY) + pupilShift)
+            drawCircle(Color(0xFFF0AFA2), canvasSize.minDimension * 0.035f, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.57f))
             val mouthColor = Color(0xFF13231F)
-            val mouthWidth = size.minDimension * 0.025f
+            val mouthWidth = canvasSize.minDimension * 0.025f
             when (mood) {
-                MascotMood.SPEAKING -> drawCircle(mouthColor, size.minDimension * 0.045f, Offset(size.width * 0.50f, size.height * 0.67f))
+                MascotMood.SPEAKING -> drawCircle(mouthColor, canvasSize.minDimension * 0.045f, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.67f))
                 MascotMood.ERROR, MascotMood.DISAGREE -> {
-                    drawLine(mouthColor, Offset(size.width * 0.44f, size.height * 0.68f), Offset(size.width * 0.50f, size.height * 0.65f), mouthWidth)
-                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.65f), Offset(size.width * 0.56f, size.height * 0.68f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.44f, canvasSize.height * 0.68f), Offset(canvasSize.width * 0.50f, canvasSize.height * 0.65f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.65f), Offset(canvasSize.width * 0.56f, canvasSize.height * 0.68f), mouthWidth)
                 }
                 MascotMood.AGREE, MascotMood.MUSIC -> {
-                    drawLine(mouthColor, Offset(size.width * 0.44f, size.height * 0.65f), Offset(size.width * 0.50f, size.height * 0.69f), mouthWidth)
-                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.69f), Offset(size.width * 0.56f, size.height * 0.65f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.44f, canvasSize.height * 0.65f), Offset(canvasSize.width * 0.50f, canvasSize.height * 0.69f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.69f), Offset(canvasSize.width * 0.56f, canvasSize.height * 0.65f), mouthWidth)
                 }
                 else -> {
-                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.59f), Offset(size.width * 0.50f, size.height * 0.64f), mouthWidth)
-                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.64f), Offset(size.width * 0.44f, size.height * 0.66f), mouthWidth)
-                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.64f), Offset(size.width * 0.56f, size.height * 0.66f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.59f), Offset(canvasSize.width * 0.50f, canvasSize.height * 0.64f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.64f), Offset(canvasSize.width * 0.44f, canvasSize.height * 0.66f), mouthWidth)
+                    drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.64f), Offset(canvasSize.width * 0.56f, canvasSize.height * 0.66f), mouthWidth)
                 }
             }
         }
