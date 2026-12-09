@@ -35,8 +35,8 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Fetch and verify the GenieX compatibility runtime
-        run: bash scripts/fetch-geniex-cpu-aar.sh
+      - name: Fetch and verify the GenieX runtime variants
+        run: bash scripts/fetch-geniex-aars.sh
 
       - name: Run routing unit tests
         run: ./gradlew --no-daemon -p tools/core-tests test

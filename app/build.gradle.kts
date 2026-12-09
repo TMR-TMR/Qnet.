@@ -67,7 +67,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     // On-device Qualcomm runtime: GGUF through llama.cpp and QNN/QAIRT for supported bundles.
-    add("snapdragonImplementation", "com.qualcomm.qti:geniex-android:0.12.2")
+    add("snapdragonImplementation", files("libs/geniex-android-aar-v0.12.2.aar"))
     add("compatCpuImplementation", files("libs/geniex-android-aar-cpu-v0.12.2.aar"))
 
     // PDF text extraction and opt-in web lookup.
