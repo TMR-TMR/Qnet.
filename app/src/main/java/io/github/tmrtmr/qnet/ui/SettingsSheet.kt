@@ -149,6 +149,7 @@ fun SettingsSheet(
                 enabled = !state.hfSearchBusy && !state.modelBusy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (state.hfSearchBusy) "Ищу публичные GGUF…" else "Найти модели") }
+            Text("Показываются цельные GGUF; файлы, разбитые на части, пока не загружаются.", color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
             state.hfSearchError?.let { error ->
                 Text(error, color = QnetAmber, fontSize = 11.sp, lineHeight = 16.sp)
             }
@@ -156,6 +157,7 @@ fun SettingsSheet(
                 HfResultCard(
                     model = model,
                     downloadEnabled = state.runtimeReady && !state.modelBusy,
+                    cpuOnlyRuntime = state.cpuOnlyRuntime,
                     onDownload = { file -> onDownloadHuggingFaceFile(model, file) },
                 )
             }
@@ -325,10 +327,12 @@ private fun QuantizationDropdown(
 private fun HfResultCard(
     model: HuggingFaceModelCard,
     downloadEnabled: Boolean,
+    cpuOnlyRuntime: Boolean,
     onDownload: (HuggingFaceModelFile) -> Unit,
 ) {
     var expanded by remember(model.repository) { mutableStateOf(false) }
     var selected by remember(model.repository) { mutableStateOf(model.files.first()) }
+    val selectedSizeSupported = HuggingFaceModelSupport.isDownloadSizeSupported(selected.sizeBytes)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = QnetSurface,
@@ -337,7 +341,8 @@ private fun HfResultCard(
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(model.repository, color = QnetText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text("${model.downloads} загрузок · GGUF · GenieX только на совместимых Snapdragon ARM64", color = QnetMuted, fontSize = 10.sp)
+            Text("${model.downloads} загрузок", color = QnetMuted, fontSize = 10.sp)
+            Text(HuggingFaceModelSupport.compatibilityHint(cpuOnlyRuntime), color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${selected.quantization} · ${HuggingFaceModelSupport.formatBytes(selected.sizeBytes)}", color = QnetText, fontSize = 12.sp)
@@ -354,8 +359,20 @@ private fun HfResultCard(
                 }
             }
             Text("Скорость — грубая оценка по размеру файла, не замер; реальная скорость зависит от устройства и контекста.", color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
-            Button(onClick = { onDownload(selected) }, enabled = downloadEnabled, modifier = Modifier.fillMaxWidth()) {
-                Text("Скачать ${selected.quantization} в приложение")
+            if (!selectedSizeSupported) {
+                Text(
+                    "Размер неизвестен или превышает лимит ${HuggingFaceModelSupport.formatBytes(HuggingFaceModelSupport.MAX_DOWNLOAD_BYTES)}.",
+                    color = QnetAmber,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                )
+            }
+            Button(
+                onClick = { onDownload(selected) },
+                enabled = downloadEnabled && selectedSizeSupported,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (selectedSizeSupported) "Скачать ${selected.quantization} в приложение" else "Файл недоступен для загрузки")
             }
         }
     }

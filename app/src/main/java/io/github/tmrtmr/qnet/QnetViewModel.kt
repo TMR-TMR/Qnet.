@@ -250,8 +250,8 @@ class QnetViewModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.IO) {
                     staging.mkdirs()
                     val available = StatFs(staging.absolutePath).availableBytes
-                    require(modelFile.sizeBytes > 0L && modelFile.sizeBytes <= MAX_MODEL_IMPORT_BYTES) {
-                        "Размер файла недоступен или превышает лимит 20 ГБ."
+                    require(io.github.tmrtmr.qnet.core.HuggingFaceModelSupport.isDownloadSizeSupported(modelFile.sizeBytes)) {
+                        "Размер файла недоступен или превышает лимит ${io.github.tmrtmr.qnet.core.HuggingFaceModelSupport.formatBytes(MAX_MODEL_IMPORT_BYTES)}."
                     }
                     require(available > modelFile.sizeBytes + 128L * 1024 * 1024) {
                         "Недостаточно места: нужно около ${io.github.tmrtmr.qnet.core.HuggingFaceModelSupport.formatBytes(modelFile.sizeBytes)} плюс запас для импорта."
@@ -859,7 +859,7 @@ class QnetViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val MAX_DOCUMENT_CONTEXT_CHARS = 18_000
-        const val MAX_MODEL_IMPORT_BYTES = 20L * 1024L * 1024L * 1024L
+        const val MAX_MODEL_IMPORT_BYTES = io.github.tmrtmr.qnet.core.HuggingFaceModelSupport.MAX_DOWNLOAD_BYTES
         const val MAX_ZIP_ENTRIES = 20_000
         const val MAX_ZIP_UNPACKED_BYTES = 20L * 1024L * 1024L * 1024L
         val MEDIA_GENERATION_CAPABILITIES = setOf(

@@ -50,7 +50,7 @@ object HuggingFaceCatalog {
         val files = (0 until rows.length()).mapNotNull { index ->
             val row = rows.optJSONObject(index) ?: return@mapNotNull null
             val path = row.optString("path")
-            if (!path.endsWith(".gguf", ignoreCase = true)) return@mapNotNull null
+            if (!HuggingFaceModelSupport.isStandaloneGguf(path)) return@mapNotNull null
             val quantization = HuggingFaceModelSupport.quantization(path) ?: return@mapNotNull null
             HuggingFaceModelFile(path, quantization, row.optLong("size"))
         }
