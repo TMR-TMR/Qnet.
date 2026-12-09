@@ -40,7 +40,7 @@ class GenieXRuntime(context: Context) {
         if (!supportsNativeRuntime()) {
             return@withContext Result.failure(IllegalStateException("Для локального runtime нужен Android ARM64."))
         }
-        runCatching {
+        runCatching<Unit> {
             var errorMessage: String? = null
             GenieXSdk.getInstance().init(appContext, object : GenieXSdk.InitCallback {
                 override fun onSuccess() = Unit
