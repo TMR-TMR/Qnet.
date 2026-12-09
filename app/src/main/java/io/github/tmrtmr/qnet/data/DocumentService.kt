@@ -9,6 +9,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import io.github.tmrtmr.qnet.core.PdfTextLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -101,22 +102,13 @@ object DocumentService {
         }
     }
 
-    private fun wrapPdfLine(text: String, font: PDType0Font, fontSize: Float, maxWidth: Float): List<String> {
-        if (text.isEmpty()) return listOf("")
-        val lines = mutableListOf<String>()
-        var line = ""
-        text.replace('\t', ' ').split(Regex("\\s+")).forEach { word ->
-            val candidate = if (line.isEmpty()) word else "$line $word"
-            val width = runCatching { font.getStringWidth(candidate) * fontSize / 1000f }.getOrDefault(maxWidth + 1f)
-            if (line.isNotEmpty() && width > maxWidth) {
-                lines += line
-                line = word
-            } else {
-                line = candidate
-            }
-        }
-        if (line.isNotEmpty()) lines += line
-        return lines.ifEmpty { listOf("") }
+    private fun wrapPdfLine(text: String, font: PDType0Font, fontSize: Float, maxWidth: Float): List<String> = try {
+        PdfTextLayout.wrap(text, maxWidth) { candidate -> font.getStringWidth(candidate) * fontSize / 1000f }
+    } catch (error: Exception) {
+        throw IllegalArgumentException(
+            "Шрифт Roboto не поддерживает один или несколько символов документа. Замените их и экспортируйте PDF повторно.",
+            error,
+        )
     }
 
     fun displayName(context: Context, uri: Uri): String {
