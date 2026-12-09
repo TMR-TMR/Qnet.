@@ -38,6 +38,7 @@ fun DocumentSheet(
     onTextChange: (String) -> Unit,
     onIncludeChanged: (Boolean) -> Unit,
     onExport: () -> Unit,
+    onExportPdf: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -79,13 +80,16 @@ fun DocumentSheet(
         )
 
         Text(
-            "PDF импортируется как извлечённый текст. Макет, изображения и исходное форматирование PDF не редактируются; экспорт создаёт Markdown-файл.",
+            "PDF открывается как текст для редактирования; исходная вёрстка и сканированные страницы не меняются. Экспорт PDF создаёт новый текстовый PDF.",
             color = QnetMuted,
             fontSize = 11.sp,
             lineHeight = 16.sp,
         )
         Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) {
             Text("Экспортировать как Markdown")
+        }
+        Button(onClick = onExportPdf, modifier = Modifier.fillMaxWidth()) {
+            Text("Экспортировать как PDF")
         }
         Spacer(Modifier.height(4.dp))
     }

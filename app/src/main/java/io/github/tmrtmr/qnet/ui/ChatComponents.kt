@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
@@ -61,7 +63,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -109,6 +113,82 @@ fun QnetMark(size: Dp = 34.dp) {
     }
 }
 
+enum class MascotMood { WAITING, THINKING, SPEAKING, SEARCHING, IMAGE, MUSIC, VIDEO, ERROR, AGREE, DISAGREE }
+
+@Composable
+fun QnetMascot(active: Boolean, mood: MascotMood = MascotMood.WAITING, size: Dp = 38.dp) {
+    val transition = rememberInfiniteTransition(label = "qnet-mascot")
+    val bob by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (active) -2f else 0f,
+        animationSpec = infiniteRepeatable(tween(if (active) 420 else 1400), RepeatMode.Reverse),
+        label = "mascot-bob",
+    )
+    Box(
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer { translationY = bob.dp.toPx() }
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(Color(0xFFB7F9E5), Color(0xFF5C9B89)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+            val cat = androidx.compose.ui.graphics.Path().apply {
+                moveTo(size.width * 0.18f, size.height * 0.40f)
+                lineTo(size.width * 0.24f, size.height * 0.10f)
+                lineTo(size.width * 0.43f, size.height * 0.27f)
+                quadraticTo(size.width * 0.50f, size.height * 0.23f, size.width * 0.57f, size.height * 0.27f)
+                lineTo(size.width * 0.76f, size.height * 0.10f)
+                lineTo(size.width * 0.82f, size.height * 0.40f)
+                quadraticTo(size.width * 0.88f, size.height * 0.77f, size.width * 0.50f, size.height * 0.82f)
+                quadraticTo(size.width * 0.12f, size.height * 0.77f, size.width * 0.18f, size.height * 0.40f)
+                close()
+            }
+            drawPath(cat, Color(0xFF13231F))
+            val eyeY = size.height * if (mood == MascotMood.THINKING || mood == MascotMood.SEARCHING) 0.46f else 0.48f
+            val pupilShift = when (mood) {
+                MascotMood.THINKING -> Offset(-size.width * 0.018f, -size.height * 0.025f)
+                MascotMood.SEARCHING, MascotMood.VIDEO -> Offset(size.width * 0.018f, 0f)
+                MascotMood.IMAGE -> Offset(0f, size.height * 0.02f)
+                else -> Offset.Zero
+            }
+            drawCircle(Color(0xFFFFF2DB), size.minDimension * 0.055f, Offset(size.width * 0.37f, eyeY))
+            drawCircle(Color(0xFFFFF2DB), size.minDimension * 0.055f, Offset(size.width * 0.63f, eyeY))
+            drawCircle(Color(0xFF13231F), size.minDimension * 0.026f, Offset(size.width * 0.38f, eyeY) + pupilShift)
+            drawCircle(Color(0xFF13231F), size.minDimension * 0.026f, Offset(size.width * 0.64f, eyeY) + pupilShift)
+            drawCircle(Color(0xFFF0AFA2), size.minDimension * 0.035f, Offset(size.width * 0.50f, size.height * 0.57f))
+            val mouthColor = Color(0xFF13231F)
+            val mouthWidth = size.minDimension * 0.025f
+            when (mood) {
+                MascotMood.SPEAKING -> drawCircle(mouthColor, size.minDimension * 0.045f, Offset(size.width * 0.50f, size.height * 0.67f))
+                MascotMood.ERROR, MascotMood.DISAGREE -> {
+                    drawLine(mouthColor, Offset(size.width * 0.44f, size.height * 0.68f), Offset(size.width * 0.50f, size.height * 0.65f), mouthWidth)
+                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.65f), Offset(size.width * 0.56f, size.height * 0.68f), mouthWidth)
+                }
+                MascotMood.AGREE, MascotMood.MUSIC -> {
+                    drawLine(mouthColor, Offset(size.width * 0.44f, size.height * 0.65f), Offset(size.width * 0.50f, size.height * 0.69f), mouthWidth)
+                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.69f), Offset(size.width * 0.56f, size.height * 0.65f), mouthWidth)
+                }
+                else -> {
+                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.59f), Offset(size.width * 0.50f, size.height * 0.64f), mouthWidth)
+                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.64f), Offset(size.width * 0.44f, size.height * 0.66f), mouthWidth)
+                    drawLine(mouthColor, Offset(size.width * 0.50f, size.height * 0.64f), Offset(size.width * 0.56f, size.height * 0.66f), mouthWidth)
+                }
+            }
+        }
+        Box(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .size(size * 0.38f)
+                .clip(CircleShape)
+                .background(QnetAmber),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Q", color = QnetInk, fontSize = (size.value * 0.22f).sp, fontWeight = FontWeight.Black)
+        }
+    }
+}
+
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
@@ -139,9 +219,18 @@ fun QnetTopBar(
     state: QnetUiState,
     onSettings: () -> Unit,
     onNewChat: () -> Unit,
-    onSelectModel: (String) -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
-    var modelMenuOpen by remember { mutableStateOf(false) }
+    val mascotMood = when {
+        !state.runtimeReady && !state.chatBusy && !state.modelBusy -> MascotMood.ERROR
+        state.activityStatus?.contains("фото", ignoreCase = true) == true -> MascotMood.IMAGE
+        state.activityStatus?.contains("музык", ignoreCase = true) == true -> MascotMood.MUSIC
+        state.activityStatus?.contains("видео", ignoreCase = true) == true -> MascotMood.VIDEO
+        state.activityStatus?.contains("ищу", ignoreCase = true) == true -> MascotMood.SEARCHING
+        state.activityStatus?.contains("генерирую", ignoreCase = true) == true -> MascotMood.SPEAKING
+        state.chatBusy || state.modelBusy -> MascotMood.THINKING
+        else -> MascotMood.WAITING
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -149,9 +238,21 @@ fun QnetTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        QnetMark(38.dp)
+        QnetMascot(active = state.chatBusy || state.modelBusy, mood = mascotMood, size = 38.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text("Qnet", color = QnetText, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
+            Text(
+                text = when {
+                    state.chatBusy -> "Думаю над ответом…"
+                    state.modelBusy -> "Загружаю модель…"
+                    state.runtimeReady -> "Готов к беседе"
+                    else -> "Ассистент Qnet"
+                },
+                color = QnetText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     Modifier
@@ -168,54 +269,27 @@ fun QnetTopBar(
                 )
             }
         }
-        Box {
-            Surface(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable { modelMenuOpen = true },
-                color = Color(0x201DCCC0),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, Color(0x287DCCB7)),
+        Surface(
+            color = Color(0x201DCCC0),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0x287DCCB7)),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    Text(
-                        text = state.selectedModel?.substringAfterLast('/') ?: "Модели",
-                        color = if (state.selectedModel == null) QnetMuted else QnetMint,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text("⌄", color = QnetMint, fontSize = 14.sp)
-                }
-            }
-            DropdownMenu(expanded = modelMenuOpen, onDismissRequest = { modelMenuOpen = false }) {
-                if (state.models.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("Открыть библиотеку моделей") },
-                        onClick = { modelMenuOpen = false; onSettings() },
-                    )
-                } else {
-                    state.models.forEach { model ->
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(model.substringAfterLast('/'), fontWeight = FontWeight.Medium)
-                                    Text(model, color = QnetMuted, fontSize = 11.sp)
-                                }
-                            },
-                            onClick = { modelMenuOpen = false; onSelectModel(model) },
-                        )
-                    }
-                }
-                DropdownMenuItem(
-                    text = { Text("Настройки и модели") },
-                    onClick = { modelMenuOpen = false; onSettings() },
+                Text(
+                    text = state.tokenRate?.let { "%.1f".format(java.util.Locale.US, it) } ?: "—",
+                    color = QnetMint,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
+                Text("TOK/S", color = QnetMuted, fontSize = 8.sp, letterSpacing = 0.6.sp)
             }
+        }
+        IconButton(onClick = onOpenHistory, modifier = Modifier.size(42.dp)) {
+            Icon(Icons.Filled.History, contentDescription = "История чатов", tint = QnetMuted)
         }
         IconButton(onClick = onNewChat, modifier = Modifier.size(42.dp)) {
             Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = QnetMuted)
@@ -310,13 +384,23 @@ fun ChatThread(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         items(state.messages, key = ChatEntry::id) { entry ->
-            ChatMessageRow(entry = entry, loading = state.chatBusy && entry.role == MessageRole.ASSISTANT && entry.content.isBlank())
+            val active = state.chatBusy && entry.role == MessageRole.ASSISTANT && entry.id == state.messages.lastOrNull()?.id
+            ChatMessageRow(
+                entry = entry,
+                activityStatus = state.activityStatus.takeIf { active },
+                activityDetails = state.activityDetails.takeIf { active },
+            )
         }
     }
 }
 
 @Composable
-private fun ChatMessageRow(entry: ChatEntry, loading: Boolean) {
+private fun ChatMessageRow(
+    entry: ChatEntry,
+    activityStatus: String?,
+    activityDetails: String?,
+) {
+    var detailsExpanded by remember(entry.id) { mutableStateOf(false) }
     val isUser = entry.role == MessageRole.USER
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -352,9 +436,27 @@ private fun ChatMessageRow(entry: ChatEntry, loading: Boolean) {
                         }
                         Spacer(Modifier.height(6.dp))
                     }
-                    if (loading) {
-                        LoadingDots()
-                    } else {
+                    if (activityStatus != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { detailsExpanded = !detailsExpanded }
+                                .defaultMinSize(minHeight = 38.dp)
+                                .padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            LoadingDots()
+                            Text(activityStatus, modifier = Modifier.weight(1f), color = QnetMint, fontSize = 11.sp)
+                            Text(if (detailsExpanded) "Скрыть" else "Подробнее", color = QnetMuted, fontSize = 10.sp)
+                        }
+                        if (detailsExpanded && !activityDetails.isNullOrBlank()) {
+                            Text(activityDetails, color = QnetMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                        }
+                    }
+                    if (entry.content.isNotBlank()) {
+                        if (activityStatus != null) Spacer(Modifier.height(6.dp))
                         SelectionContainer {
                             Text(
                                 text = entry.content,
@@ -410,7 +512,7 @@ private fun LoadingDots() {
         animationSpec = infiniteRepeatable(tween(650), repeatMode = RepeatMode.Reverse),
         label = "loading-alpha",
     )
-    Text("Qnet готовит ответ  ···", color = QnetMuted.copy(alpha = alpha), fontSize = 13.sp)
+    Text("···", color = QnetMuted.copy(alpha = alpha), fontSize = 13.sp)
 }
 
 @Composable
@@ -421,6 +523,7 @@ fun Composer(
     onSend: () -> Unit,
     onAttachImage: () -> Unit,
     onImportDocument: () -> Unit,
+    onCreateDocument: () -> Unit,
     onOpenDocument: () -> Unit,
     onOpenSettings: () -> Unit,
     onRemoveImage: () -> Unit,
@@ -478,6 +581,11 @@ fun Composer(
                                 text = { Text("Импортировать документ") },
                                 leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
                                 onClick = { attachmentsOpen = false; onImportDocument() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Создать документ") },
+                                leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
+                                onClick = { attachmentsOpen = false; onCreateDocument() },
                             )
                         }
                     }

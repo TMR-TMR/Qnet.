@@ -32,16 +32,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.tmrtmr.qnet.QnetUiState
 import io.github.tmrtmr.qnet.QnetViewModel
 import io.github.tmrtmr.qnet.ui.theme.QnetCanvas
 import io.github.tmrtmr.qnet.ui.theme.QnetInk
+import io.github.tmrtmr.qnet.ui.theme.QnetTheme
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QnetApp(viewModel: QnetViewModel = viewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    QnetTheme(themeId = state.themeId) {
+        QnetAppContent(viewModel, state)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QnetAppContent(viewModel: QnetViewModel, state: QnetUiState) {
     var draft by rememberSaveable { mutableStateOf("") }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var historyOpen by rememberSaveable { mutableStateOf(false) }
     var documentOpen by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
@@ -57,8 +67,11 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
     val exportDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         uri?.let(viewModel::exportDocument)
     }
+    val exportPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        uri?.let(viewModel::exportPdf)
+    }
 
-    LaunchedEffect(state.messages.size, state.chatBusy) {
+    LaunchedEffect(state.chatId, state.messages.lastOrNull()?.content?.length, state.chatBusy) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
     }
 
@@ -85,7 +98,7 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
                 state = state,
                 onSettings = { settingsOpen = true },
                 onNewChat = viewModel::newChat,
-                onSelectModel = viewModel::selectModel,
+                onOpenHistory = { historyOpen = true },
             )
             if (state.notice != null) {
                 NoticePill(message = state.notice.orEmpty(), onDismiss = viewModel::clearNotice)
@@ -116,6 +129,7 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
                 },
                 onAttachImage = { imagePicker.launch(arrayOf("image/*")) },
                 onImportDocument = { documentPicker.launch(arrayOf("text/*", "application/pdf", "application/json", "application/xml")) },
+                onCreateDocument = { viewModel.createDocument(); documentOpen = true },
                 onOpenDocument = { documentOpen = true },
                 onOpenSettings = { settingsOpen = true },
                 onRemoveImage = viewModel::removeImage,
@@ -139,12 +153,34 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
                     onDownloadCustom = viewModel::downloadCustomModel,
                     onCustomRepositoryChange = viewModel::setCustomRepository,
                     onCustomPrecisionChange = viewModel::setCustomPrecision,
+                    onSearchHuggingFace = viewModel::searchHuggingFace,
+                    onHuggingFaceQueryChange = viewModel::setHuggingFaceQuery,
+                    onDownloadHuggingFaceFile = viewModel::downloadHuggingFaceFile,
                     onSelectModel = viewModel::selectModel,
                     onRemoveModel = viewModel::removeModel,
                     onRefreshModels = viewModel::refreshModels,
                     onInternetChanged = viewModel::setInternetEnabled,
                     onComputeUnitChanged = viewModel::setComputeUnit,
                     onChipsetChanged = viewModel::setChipset,
+                    onThemeChanged = viewModel::setThemeId,
+                )
+            }
+        }
+
+        if (historyOpen) {
+            ModalBottomSheet(
+                onDismissRequest = { historyOpen = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = QnetCanvas,
+                contentColor = Color.White,
+                dragHandle = null,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            ) {
+                ChatHistorySheet(
+                    chats = state.chatHistory,
+                    activeChatId = state.chatId,
+                    onOpenChat = { chatId -> viewModel.openChat(chatId); historyOpen = false },
+                    onNewChat = { viewModel.newChat(); historyOpen = false },
                 )
             }
         }
@@ -164,6 +200,7 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
                     onTextChange = viewModel::updateDocumentText,
                     onIncludeChanged = viewModel::setDocumentIncluded,
                     onExport = { exportDocument.launch(exportName(state.documentName)) },
+                    onExportPdf = { exportPdf.launch(exportPdfName(state.documentName)) },
                 )
             }
         }
@@ -173,4 +210,9 @@ fun QnetApp(viewModel: QnetViewModel = viewModel()) {
 private fun exportName(name: String?): String {
     val base = name?.substringBeforeLast('.', name)?.takeIf(String::isNotBlank) ?: "qnet-document"
     return "$base.md"
+}
+
+private fun exportPdfName(name: String?): String {
+    val base = name?.substringBeforeLast('.', name)?.takeIf(String::isNotBlank) ?: "qnet-document"
+    return "$base.pdf"
 }

@@ -13,5 +13,7 @@ captures/
 # Test/build output
 *.apk
 *.aab
+*.aar
+*.aar.sha256
 *.hprof
 /tools/core-tests/.gradle/

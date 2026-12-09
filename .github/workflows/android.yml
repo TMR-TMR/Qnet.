@@ -35,17 +35,28 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Fetch and verify the GenieX compatibility runtime
+        run: bash scripts/fetch-geniex-cpu-aar.sh
+
       - name: Run routing unit tests
         run: ./gradlew --no-daemon -p tools/core-tests test
 
-      - name: Test and assemble Android app
-        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+      - name: Test and assemble both Android runtimes
+        run: ./gradlew --no-daemon testSnapdragonDebugUnitTest testCompatCpuDebugUnitTest assembleSnapdragonDebug assembleCompatCpuDebug
+
+      - name: Normalize preview APK names
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/snapdragon/debug/*.apk dist/app-snapdragon-debug.apk
+          cp app/build/outputs/apk/compatCpu/debug/*.apk dist/app-compatCpu-debug.apk
+          test -s dist/app-snapdragon-debug.apk
+          test -s dist/app-compatCpu-debug.apk
 
       - name: Upload preview APK
         uses: actions/upload-artifact@v4
         with:
           name: qnet-preview-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: dist/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -69,8 +80,13 @@ jobs:
           tag_name: ${{ github.ref_name }}
           prerelease: true
           draft: false
-          files: dist/app-debug.apk
+          files: |
+            dist/app-snapdragon-debug.apk
+            dist/app-compatCpu-debug.apk
           body: |
-            Early preview build of Qnet.
+            Qnet ${{ github.ref_name }} preview APKs.
 
-            This APK is debug-signed for testing and is not a production/release-signed build. Model weights are not bundled. See the repository README for device requirements, privacy behavior, and current limitations.
+            - `app-snapdragon-debug.apk`: full GenieX runtime for supported Snapdragon devices, including QNN/Hexagon NPU where the model and device support it.
+            - `app-compatCpu-debug.apk`: CPU-only GenieX fallback for compatible Snapdragon ARM64 devices that do not support the optimized CPU instruction set. This variant does not include QNN/Hexagon NPU.
+
+            Both builds are debug-signed for testing, not production-signed. Model weights are not bundled; import/download them from inside the app.
