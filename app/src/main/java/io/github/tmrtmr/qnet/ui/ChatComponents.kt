@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -80,11 +81,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tmrtmr.qnet.QnetUiState
 import io.github.tmrtmr.qnet.core.ChatEntry
+import io.github.tmrtmr.qnet.core.MascotMood
+import io.github.tmrtmr.qnet.core.MascotMoodResolver
 import io.github.tmrtmr.qnet.core.MessageRole
 import io.github.tmrtmr.qnet.core.SourceLink
 import io.github.tmrtmr.qnet.ui.theme.QnetAmber
 import io.github.tmrtmr.qnet.ui.theme.QnetBorder
 import io.github.tmrtmr.qnet.ui.theme.QnetCanvas
+import io.github.tmrtmr.qnet.ui.theme.QnetDanger
 import io.github.tmrtmr.qnet.ui.theme.QnetInk
 import io.github.tmrtmr.qnet.ui.theme.QnetMint
 import io.github.tmrtmr.qnet.ui.theme.QnetMuted
@@ -114,21 +118,74 @@ fun QnetMark(size: Dp = 34.dp) {
     }
 }
 
-enum class MascotMood { WAITING, THINKING, SPEAKING, SEARCHING, IMAGE, MUSIC, VIDEO, ERROR, AGREE, DISAGREE }
-
 @Composable
 fun QnetMascot(active: Boolean, mood: MascotMood = MascotMood.WAITING, size: Dp = 38.dp) {
     val transition = rememberInfiniteTransition(label = "qnet-mascot")
+    val bobTarget = when (mood) {
+        MascotMood.WAITING -> -0.8f
+        MascotMood.THINKING -> -2.4f
+        MascotMood.SPEAKING -> -1.7f
+        MascotMood.SEARCHING -> -1.1f
+        MascotMood.IMAGE -> -1.8f
+        MascotMood.MUSIC -> -3.2f
+        MascotMood.VIDEO -> -2.0f
+        MascotMood.ERROR -> 0.6f
+        MascotMood.AGREE -> -2.0f
+        MascotMood.DISAGREE -> 0.5f
+    }
+    val motionDuration = when (mood) {
+        MascotMood.MUSIC -> 280
+        MascotMood.ERROR, MascotMood.DISAGREE -> 160
+        MascotMood.VIDEO -> 480
+        else -> if (active) 340 else 1_500
+    }
     val bob by transition.animateFloat(
         initialValue = 0f,
-        targetValue = if (active) -2f else 0f,
-        animationSpec = infiniteRepeatable(tween(if (active) 420 else 1400), RepeatMode.Reverse),
+        targetValue = bobTarget,
+        animationSpec = infiniteRepeatable(tween(motionDuration), RepeatMode.Reverse),
         label = "mascot-bob",
+    )
+    val tiltTarget = when (mood) {
+        MascotMood.MUSIC -> 4f
+        MascotMood.IMAGE -> -3f
+        MascotMood.ERROR, MascotMood.DISAGREE -> 6f
+        else -> 0f
+    }
+    val tilt by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = tiltTarget,
+        animationSpec = infiniteRepeatable(tween(motionDuration), RepeatMode.Reverse),
+        label = "mascot-tilt",
+    )
+    val cueScale by transition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(tween(if (active) 340 else 900), RepeatMode.Reverse),
+        label = "mascot-cue-pulse",
+    )
+    val eyeOpen by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            keyframes {
+                durationMillis = 2_200
+                1f at 0
+                1f at 1_850
+                0.12f at 1_890
+                1f at 1_940
+                1f at 2_200
+            },
+            RepeatMode.Restart,
+        ),
+        label = "mascot-blink",
     )
     Box(
         modifier = Modifier
             .size(size)
-            .graphicsLayer { translationY = bob.dp.toPx() }
+            .graphicsLayer {
+                translationY = bob.dp.toPx()
+                rotationZ = tilt
+            }
             .clip(CircleShape)
             .background(Brush.linearGradient(listOf(Color(0xFFB7F9E5), Color(0xFF5C9B89)))),
         contentAlignment = Alignment.Center,
@@ -154,10 +211,10 @@ fun QnetMascot(active: Boolean, mood: MascotMood = MascotMood.WAITING, size: Dp 
                 MascotMood.IMAGE -> Offset(0f, canvasSize.height * 0.02f)
                 else -> Offset.Zero
             }
-            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f, Offset(canvasSize.width * 0.37f, eyeY))
-            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f, Offset(canvasSize.width * 0.63f, eyeY))
-            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f, Offset(canvasSize.width * 0.38f, eyeY) + pupilShift)
-            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f, Offset(canvasSize.width * 0.64f, eyeY) + pupilShift)
+            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f * eyeOpen, Offset(canvasSize.width * 0.37f, eyeY))
+            drawCircle(Color(0xFFFFF2DB), canvasSize.minDimension * 0.055f * eyeOpen, Offset(canvasSize.width * 0.63f, eyeY))
+            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f * eyeOpen, Offset(canvasSize.width * 0.38f, eyeY) + pupilShift)
+            drawCircle(Color(0xFF13231F), canvasSize.minDimension * 0.026f * eyeOpen, Offset(canvasSize.width * 0.64f, eyeY) + pupilShift)
             drawCircle(Color(0xFFF0AFA2), canvasSize.minDimension * 0.035f, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.57f))
             val mouthColor = Color(0xFF13231F)
             val mouthWidth = canvasSize.minDimension * 0.025f
@@ -177,6 +234,23 @@ fun QnetMascot(active: Boolean, mood: MascotMood = MascotMood.WAITING, size: Dp 
                     drawLine(mouthColor, Offset(canvasSize.width * 0.50f, canvasSize.height * 0.64f), Offset(canvasSize.width * 0.56f, canvasSize.height * 0.66f), mouthWidth)
                 }
             }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(13.dp)
+                .graphicsLayer { scaleX = cueScale; scaleY = cueScale }
+                .clip(CircleShape)
+                .background(
+                    when (mood) {
+                        MascotMood.ERROR, MascotMood.DISAGREE -> QnetDanger
+                        MascotMood.AGREE -> QnetMint
+                        else -> QnetAmber
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(MascotMoodResolver.cue(mood), color = QnetInk, fontSize = 8.sp, lineHeight = 8.sp, fontWeight = FontWeight.Bold)
         }
         Box(
             Modifier
@@ -223,16 +297,13 @@ fun QnetTopBar(
     onNewChat: () -> Unit,
     onOpenHistory: () -> Unit,
 ) {
-    val mascotMood = when {
-        !state.runtimeReady && !state.chatBusy && !state.modelBusy -> MascotMood.ERROR
-        state.activityStatus?.contains("фото", ignoreCase = true) == true -> MascotMood.IMAGE
-        state.activityStatus?.contains("музык", ignoreCase = true) == true -> MascotMood.MUSIC
-        state.activityStatus?.contains("видео", ignoreCase = true) == true -> MascotMood.VIDEO
-        state.activityStatus?.contains("ищу", ignoreCase = true) == true -> MascotMood.SEARCHING
-        state.activityStatus?.contains("генерирую", ignoreCase = true) == true -> MascotMood.SPEAKING
-        state.chatBusy || state.modelBusy -> MascotMood.THINKING
-        else -> MascotMood.WAITING
-    }
+    val mascotMood = MascotMoodResolver.resolve(
+        runtimeReady = state.runtimeReady,
+        chatBusy = state.chatBusy,
+        modelBusy = state.modelBusy,
+        activityStatus = state.activityStatus,
+        latestAssistantText = state.messages.lastOrNull { it.role == MessageRole.ASSISTANT }?.content,
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()

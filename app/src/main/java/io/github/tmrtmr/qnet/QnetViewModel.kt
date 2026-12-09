@@ -599,7 +599,9 @@ class QnetViewModel(application: Application) : AndroidViewModel(application) {
         )
         val tierChoice = ModelTierRouter.choose(text, before.selectedModel, before.models)
         val activity = when {
-            route.capabilities.any { it in MEDIA_GENERATION_CAPABILITIES } -> "Проверяю доступность генератора"
+            ChatCapability.IMAGE_GENERATION in route.capabilities -> "Проверяю генератор изображения"
+            ChatCapability.AUDIO_GENERATION in route.capabilities -> "Проверяю генератор музыки"
+            ChatCapability.VIDEO_GENERATION in route.capabilities -> "Проверяю видеогенератор"
             ChatCapability.WEB_SEARCH in route.capabilities -> "Ищу в интернете"
             tierChoice.upgraded -> "Передаю сложную задачу"
             ChatCapability.DOCUMENT_CONTEXT in route.capabilities -> "Читаю документ"
@@ -610,7 +612,9 @@ class QnetViewModel(application: Application) : AndroidViewModel(application) {
             ChatCapability.WEB_SEARCH in route.capabilities -> "Ищу свежие сведения по вашему запросу в интернете, затем передам найденные источники локальной модели."
             ChatCapability.DOCUMENT_CONTEXT in route.capabilities -> "Использую прикреплённый документ как контекст; сам файл остаётся на устройстве."
             ChatCapability.IMAGE_UNDERSTANDING in route.capabilities -> "Передаю прикреплённое изображение локальной vision-модели вместе с вашим вопросом."
-            route.capabilities.any { it in MEDIA_GENERATION_CAPABILITIES } -> "Проверяю, подключён ли в этой сборке нужный локальный движок."
+            ChatCapability.IMAGE_GENERATION in route.capabilities -> "Проверяю, подключён ли локальный движок генерации изображений."
+            ChatCapability.AUDIO_GENERATION in route.capabilities -> "Проверяю, подключён ли локальный движок генерации аудио."
+            ChatCapability.VIDEO_GENERATION in route.capabilities -> "Проверяю, подключён ли локальный движок генерации видео."
             else -> "Подготавливаю локальную модель и контекст беседы."
         } + when {
             tierChoice.upgraded -> " Маршрутизатор выбрал более крупную установленную модель: ${tierChoice.modelName?.substringAfterLast('/')}."
