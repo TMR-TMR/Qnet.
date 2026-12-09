@@ -1,0 +1,565 @@
+package io.github.tmrtmr.qnet.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.tmrtmr.qnet.QnetUiState
+import io.github.tmrtmr.qnet.core.ChatEntry
+import io.github.tmrtmr.qnet.core.MessageRole
+import io.github.tmrtmr.qnet.core.SourceLink
+import io.github.tmrtmr.qnet.ui.theme.QnetAmber
+import io.github.tmrtmr.qnet.ui.theme.QnetBorder
+import io.github.tmrtmr.qnet.ui.theme.QnetCanvas
+import io.github.tmrtmr.qnet.ui.theme.QnetInk
+import io.github.tmrtmr.qnet.ui.theme.QnetMint
+import io.github.tmrtmr.qnet.ui.theme.QnetMuted
+import io.github.tmrtmr.qnet.ui.theme.QnetSurface
+import io.github.tmrtmr.qnet.ui.theme.QnetText
+
+@Composable
+fun QnetMark(size: Dp = 34.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFB7F9E5), Color(0xFF72C8B2), Color(0xFF2A554F)),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "q",
+            color = QnetInk,
+            fontSize = (size.value * 0.68f).sp,
+            lineHeight = (size.value * 0.72f).sp,
+            fontWeight = FontWeight.Black,
+        )
+    }
+}
+
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    padding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        color = QnetSurface,
+        shape = shape,
+        border = BorderStroke(1.dp, QnetBorder),
+        shadowElevation = 8.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(listOf(Color(0x1CFFFFFF), Color(0x03000000))),
+                )
+                .padding(padding),
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun QnetTopBar(
+    state: QnetUiState,
+    onSettings: () -> Unit,
+    onNewChat: () -> Unit,
+    onSelectModel: (String) -> Unit,
+) {
+    var modelMenuOpen by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        QnetMark(38.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Qnet", color = QnetText, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(if (state.runtimeReady) QnetMint else QnetAmber),
+                )
+                Text(
+                    text = state.runtimeStatus,
+                    color = QnetMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box {
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(18.dp))
+                    .clickable { modelMenuOpen = true },
+                color = Color(0x201DCCC0),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, Color(0x287DCCB7)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Text(
+                        text = state.selectedModel?.substringAfterLast('/') ?: "Модели",
+                        color = if (state.selectedModel == null) QnetMuted else QnetMint,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text("⌄", color = QnetMint, fontSize = 14.sp)
+                }
+            }
+            DropdownMenu(expanded = modelMenuOpen, onDismissRequest = { modelMenuOpen = false }) {
+                if (state.models.isEmpty()) {
+                    DropdownMenuItem(
+                        text = { Text("Открыть библиотеку моделей") },
+                        onClick = { modelMenuOpen = false; onSettings() },
+                    )
+                } else {
+                    state.models.forEach { model ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(model.substringAfterLast('/'), fontWeight = FontWeight.Medium)
+                                    Text(model, color = QnetMuted, fontSize = 11.sp)
+                                }
+                            },
+                            onClick = { modelMenuOpen = false; onSelectModel(model) },
+                        )
+                    }
+                }
+                DropdownMenuItem(
+                    text = { Text("Настройки и модели") },
+                    onClick = { modelMenuOpen = false; onSettings() },
+                )
+            }
+        }
+        IconButton(onClick = onNewChat, modifier = Modifier.size(42.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = "Новый чат", tint = QnetMuted)
+        }
+        IconButton(onClick = onSettings, modifier = Modifier.size(42.dp)) {
+            Icon(Icons.Filled.Settings, contentDescription = "Настройки", tint = QnetMuted)
+        }
+    }
+}
+
+@Composable
+fun EmptyConversation(onQuickPrompt: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(78.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0x6676D5BB), Color(0x1C53AA96), Color.Transparent),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            QnetMark(48.dp)
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = "Одна беседа.\nМного возможностей.",
+            color = QnetText,
+            fontSize = 33.sp,
+            lineHeight = 38.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-1.3).sp,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = "Локальные модели, документы и интернет-поиск — в одном чате.",
+            color = QnetMuted,
+            fontSize = 14.sp,
+            lineHeight = 21.sp,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text("Попробуйте", color = QnetMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickPrompt("Объясни фрагмент кода простыми словами", onQuickPrompt)
+            QuickPrompt("Подготовь краткое резюме документа", onQuickPrompt)
+            QuickPrompt("Найди актуальную информацию в сети", onQuickPrompt)
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "Модели загружаются в настройках. До загрузки ответы не генерируются.",
+            color = QnetMuted.copy(alpha = 0.78f),
+            fontSize = 11.sp,
+            lineHeight = 16.sp,
+        )
+    }
+}
+
+@Composable
+private fun QuickPrompt(text: String, onClick: (String) -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onClick(text) },
+        color = Color(0x121FCCC0),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, QnetBorder),
+    ) {
+        Text(text, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp), color = QnetText, fontSize = 13.sp)
+    }
+}
+
+@Composable
+fun ChatThread(
+    state: QnetUiState,
+    listState: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        items(state.messages, key = ChatEntry::id) { entry ->
+            ChatMessageRow(entry = entry, loading = state.chatBusy && entry.role == MessageRole.ASSISTANT && entry.content.isBlank())
+        }
+    }
+}
+
+@Composable
+private fun ChatMessageRow(entry: ChatEntry, loading: Boolean) {
+    val isUser = entry.role == MessageRole.USER
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (!isUser) {
+            QnetMark(26.dp)
+            Spacer(Modifier.width(10.dp))
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth(if (isUser) 0.88f else 0.94f),
+            horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
+        ) {
+            if (!isUser) {
+                Text("Qnet · локально", color = QnetMuted, fontSize = 10.sp, modifier = Modifier.padding(start = 2.dp, bottom = 5.dp))
+            }
+            Surface(
+                color = if (isUser) Color(0xFF18312E) else Color.Transparent,
+                shape = RoundedCornerShape(
+                    topStart = 21.dp,
+                    topEnd = 21.dp,
+                    bottomEnd = if (isUser) 7.dp else 21.dp,
+                    bottomStart = if (isUser) 21.dp else 7.dp,
+                ),
+                border = if (isUser) BorderStroke(1.dp, Color(0x3A9DE5D0)) else null,
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                    if (entry.attachmentLabel != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Filled.Image, contentDescription = null, tint = QnetMint, modifier = Modifier.size(15.dp))
+                            Text(entry.attachmentLabel, color = QnetMint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (loading) {
+                        LoadingDots()
+                    } else {
+                        SelectionContainer {
+                            Text(
+                                text = entry.content,
+                                color = QnetText,
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp,
+                            )
+                        }
+                    }
+                }
+            }
+            if (entry.sources.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("ИСТОЧНИКИ", color = QnetMuted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
+                    entry.sources.forEachIndexed { index, source -> SourceRow(index + 1, source) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourceRow(index: Int, source: SourceLink) {
+    val uriHandler = LocalUriHandler.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable { runCatching { uriHandler.openUri(source.url) } },
+        color = Color(0x12161E21),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, QnetBorder),
+    ) {
+        Column(Modifier.padding(11.dp)) {
+            Text("$index  ${source.title}", color = QnetMint, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (source.snippet.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(source.snippet, color = QnetMuted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(source.url, color = QnetAmber, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun LoadingDots() {
+    val transition = rememberInfiniteTransition(label = "loading-dots")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(650), repeatMode = RepeatMode.Reverse),
+        label = "loading-alpha",
+    )
+    Text("Qnet готовит ответ  ···", color = QnetMuted.copy(alpha = alpha), fontSize = 13.sp)
+}
+
+@Composable
+fun Composer(
+    state: QnetUiState,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onAttachImage: () -> Unit,
+    onImportDocument: () -> Unit,
+    onOpenDocument: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onRemoveImage: () -> Unit,
+) {
+    var attachmentsOpen by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        AnimatedVisibility(visible = state.documentName != null || state.imageName != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (state.documentName != null) {
+                    AssistChip(
+                        onClick = onOpenDocument,
+                        label = { Text(state.documentName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    )
+                }
+                if (state.imageName != null) {
+                    AssistChip(
+                        onClick = onRemoveImage,
+                        label = { Text(state.imageName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "Удалить изображение", modifier = Modifier.size(14.dp)) },
+                    )
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color(0xE5151D21),
+            shape = RoundedCornerShape(25.dp),
+            border = BorderStroke(1.dp, Color(0x2EFFFFFF)),
+            shadowElevation = 12.dp,
+        ) {
+            Column {
+                Row(
+                    modifier = Modifier.padding(start = 8.dp, top = 7.dp, end = 8.dp, bottom = 5.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box {
+                        IconButton(onClick = { attachmentsOpen = true }, modifier = Modifier.size(42.dp)) {
+                            Icon(Icons.Filled.Add, contentDescription = "Добавить вложение", tint = QnetMuted)
+                        }
+                        DropdownMenu(expanded = attachmentsOpen, onDismissRequest = { attachmentsOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Прикрепить изображение") },
+                                leadingIcon = { Icon(Icons.Filled.Image, contentDescription = null) },
+                                onClick = { attachmentsOpen = false; onAttachImage() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Импортировать документ") },
+                                leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
+                                onClick = { attachmentsOpen = false; onImportDocument() },
+                            )
+                        }
+                    }
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = onDraftChange,
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 46.dp)
+                            .padding(vertical = 12.dp),
+                        textStyle = TextStyle(color = QnetText, fontSize = 15.sp, lineHeight = 21.sp),
+                        cursorBrush = SolidColor(QnetMint),
+                        maxLines = 5,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { if (!state.chatBusy) onSend() }),
+                        decorationBox = { innerTextField ->
+                            Box {
+                                if (draft.isBlank()) Text("Спросите что-нибудь…", color = QnetMuted, fontSize = 15.sp)
+                                innerTextField()
+                            }
+                        },
+                    )
+                    FilledIconButton(
+                        onClick = onSend,
+                        enabled = draft.isNotBlank() && !state.chatBusy,
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Icon(Icons.Filled.Send, contentDescription = "Отправить")
+                    }
+                }
+                HorizontalDivider(color = Color(0x1FFFFFFF), thickness = 1.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 15.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onOpenSettings)
+                            .padding(vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(if (state.selectedModel != null) QnetMint else QnetAmber))
+                        Text(
+                            text = state.selectedModel?.substringAfterLast('/') ?: "Добавьте модель",
+                            color = QnetMuted,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (state.internetEnabled) "WEB ON" else "LOCAL", color = if (state.internetEnabled) QnetMint else QnetMuted, fontSize = 9.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.SemiBold)
+                        Text("·", color = QnetAmber, fontSize = 12.sp)
+                        Text(state.computeUnit.uppercase(), color = QnetMuted, fontSize = 9.sp, letterSpacing = 0.8.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NoticePill(message: String, onDismiss: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onDismiss),
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xF01B2528),
+        border = BorderStroke(1.dp, Color(0x35E8B77C)),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(message, modifier = Modifier.weight(1f), color = QnetText, fontSize = 12.sp, lineHeight = 17.sp)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Filled.Close, contentDescription = "Скрыть", tint = QnetMuted, modifier = Modifier.size(16.dp))
+        }
+    }
+}

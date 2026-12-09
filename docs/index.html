@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090d10" />
+  <meta name="description" content="Qnet is a local-first Android AI workspace: one chat for on-device models, documents, image understanding, and opt-in web lookup." />
+  <meta property="og:title" content="Qnet — Private AI. One conversation." />
+  <meta property="og:description" content="A local-first AI workspace for Android." />
+  <meta property="og:image" content="https://tmr-tmr.github.io/Qnet./assets/qnet-cover.png" />
+  <title>Qnet — Private AI. One conversation.</title>
+  <link rel="icon" href="assets/qnet-mark.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #090d10;
+      --panel: #11191d;
+      --panel-raised: #172126;
+      --mint: #a8f2de;
+      --mint-dim: #70c9b3;
+      --amber: #e8b77c;
+      --text: #f1f5f3;
+      --muted: #a0afad;
+      --line: rgba(255,255,255,.105);
+      --glass: rgba(17,25,29,.72);
+      --shadow: 0 28px 90px rgba(0,0,0,.38);
+      --radius-xl: 32px;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --font: "Aptos", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--ink); }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 87% 7%, rgba(94,196,170,.10), transparent 31rem),
+        radial-gradient(ellipse at 9% 29%, rgba(232,183,124,.045), transparent 28rem),
+        var(--ink);
+      font-family: var(--font);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+    .shell { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+    .nav {
+      min-height: 82px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 650; letter-spacing: -.04em; font-size: 19px; }
+    .mark {
+      width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+      color: #07100e; font-size: 24px; line-height: 1; font-weight: 900;
+      background: linear-gradient(140deg, #d1fff0 0%, #8adfca 52%, #376e63 100%);
+      box-shadow: 0 0 26px rgba(133,232,204,.18);
+    }
+    .nav-links { display: flex; align-items: center; gap: 28px; color: var(--muted); font-size: 13px; }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta, .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 44px; padding: 0 17px; border: 1px solid var(--line); border-radius: 999px;
+      background: rgba(255,255,255,.045); color: var(--text); font-size: 13px; font-weight: 600;
+      transition: background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+    .nav-cta:hover, .button:hover { background: rgba(255,255,255,.09); border-color: rgba(168,242,222,.4); transform: translateY(-1px); }
+    .button.primary { background: var(--mint); color: #07100e; border-color: var(--mint); }
+    .button.primary:hover { background: #c5f8e9; }
+    .language { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--muted); }
+    .hero {
+      display: grid; grid-template-columns: minmax(0, .9fr) minmax(380px, 1.1fr);
+      gap: clamp(36px, 7vw, 92px); align-items: center; padding: 80px 0 84px;
+    }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--mint); font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .14em; }
+    .eyebrow::before { content: ""; width: 25px; height: 1px; background: var(--mint-dim); }
+    h1 { margin: 20px 0 18px; max-width: 620px; font-size: clamp(44px, 6vw, 76px); line-height: .99; letter-spacing: -.065em; font-weight: 560; text-wrap: balance; }
+    h1 span { color: var(--mint); }
+    .hero-copy { max-width: 515px; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 27px; }
+    .fineprint { margin-top: 17px; color: #758582; font-size: 11px; }
+    .art-frame {
+      position: relative; overflow: hidden; border-radius: var(--radius-xl); padding: 9px;
+      background: linear-gradient(142deg, rgba(255,255,255,.17), rgba(255,255,255,.025) 38%, rgba(168,242,222,.11));
+      box-shadow: var(--shadow); transform: rotate(.6deg);
+    }
+    .art-frame::before {
+      content: ""; position: absolute; inset: 9px; z-index: 1; border-radius: 25px;
+      pointer-events: none; box-shadow: inset 0 1px rgba(255,255,255,.22), inset 0 -1px rgba(0,0,0,.4);
+    }
+    .art-frame img { display: block; width: 100%; height: auto; border-radius: 25px; }
+    .art-caption { position: absolute; z-index: 2; right: 21px; bottom: 20px; padding: 8px 12px; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(8,13,15,.68); backdrop-filter: blur(12px); color: #dce6e2; font-size: 10px; letter-spacing: .05em; }
+    .band { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: rgba(255,255,255,.018); }
+    .band-inner { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 24px; padding: 25px 0; }
+    .signal { display: flex; align-items: center; gap: 10px; color: #d4ded9; font-size: 12px; }
+    .signal b { color: var(--mint); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .08em; }
+    section { padding: 88px 0; }
+    .section-head { display: grid; grid-template-columns: .8fr 1.2fr; gap: 38px; align-items: end; margin-bottom: 34px; }
+    .kicker { color: var(--amber); font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; }
+    h2 { margin: 12px 0 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.06; letter-spacing: -.052em; font-weight: 540; text-wrap: balance; }
+    .section-lede { max-width: 570px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .capability-list { border-top: 1px solid var(--line); }
+    .capability {
+      display: grid; grid-template-columns: 56px minmax(150px, .7fr) minmax(250px, 1.3fr) 150px;
+      gap: 20px; align-items: center; padding: 21px 2px; border-bottom: 1px solid var(--line);
+    }
+    .num { color: #50605e; font-family: var(--mono); font-size: 11px; }
+    .capability h3 { margin: 0; font-size: 15px; font-weight: 560; letter-spacing: -.02em; }
+    .capability p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .status { justify-self: start; padding: 6px 9px; border: 1px solid var(--line); border-radius: 99px; color: #c8d2ce; font-family: var(--mono); font-size: 9px; letter-spacing: .045em; white-space: nowrap; }
+    .status.ready { color: var(--mint); border-color: rgba(168,242,222,.25); background: rgba(81,160,139,.08); }
+    .status.next { color: var(--amber); border-color: rgba(232,183,124,.2); }
+    .architecture { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1fr; align-items: stretch; margin-top: 42px; }
+    .arch-block { min-height: 156px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: linear-gradient(145deg, rgba(255,255,255,.045), rgba(255,255,255,.012)); }
+    .arch-label { color: var(--mint); font-family: var(--mono); font-size: 9px; letter-spacing: .11em; text-transform: uppercase; }
+    .arch-block h3 { margin: 16px 0 8px; font-size: 17px; font-weight: 560; letter-spacing: -.03em; }
+    .arch-block p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .connector { display: grid; place-items: center; color: var(--amber); font-size: 19px; }
+    .privacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--line); }
+    .privacy-item { min-height: 164px; padding: 24px; background: #0d1317; }
+    .privacy-item .label { color: var(--mint); font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .12em; }
+    .privacy-item h3 { margin: 15px 0 8px; font-size: 17px; font-weight: 560; }
+    .privacy-item p { max-width: 430px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+    .build-panel { display: grid; grid-template-columns: .8fr 1.2fr; gap: 36px; align-items: center; padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-xl); background: linear-gradient(120deg, rgba(168,242,222,.065), rgba(255,255,255,.02) 52%, rgba(232,183,124,.035)); }
+    .build-panel h2 { font-size: clamp(28px, 3vw, 40px); }
+    .build-panel p { color: var(--muted); font-size: 13px; }
+    pre { overflow: auto; margin: 0; padding: 22px; border: 1px solid rgba(255,255,255,.09); border-radius: 18px; background: rgba(0,0,0,.35); color: #d9eee6; font: 12px/1.8 var(--mono); }
+    code { color: var(--mint); font-family: var(--mono); }
+    .limits { margin-top: 25px; padding-left: 17px; color: var(--muted); font-size: 12px; }
+    .limits li { padding: 4px 0; }
+    .closing { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 30px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .closing strong { color: var(--text); }
+    .ru { display: none; }
+    body:has(#ru:target) .en { display: none; }
+    #ru:target { display: block; }
+    @media (max-width: 850px) {
+      .hero { grid-template-columns: 1fr; padding-top: 52px; }
+      .hero-copy { max-width: 620px; }
+      .art-frame { max-width: 720px; transform: none; }
+      .section-head { grid-template-columns: 1fr; gap: 15px; }
+      .capability { grid-template-columns: 34px 1fr auto; gap: 13px; }
+      .capability p { grid-column: 2 / 4; grid-row: 2; }
+      .status { grid-column: 3; grid-row: 1; }
+      .architecture { grid-template-columns: 1fr; gap: 8px; }
+      .connector { min-height: 25px; transform: rotate(90deg); }
+      .build-panel { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .shell { width: min(100% - 32px, 1180px); }
+      .nav { min-height: 68px; }
+      .nav-links { gap: 12px; }
+      .nav-links a:not(.nav-cta):not(.language) { display: none; }
+      .nav-cta { min-height: 38px; padding: 0 12px; font-size: 11px; }
+      .hero { gap: 32px; padding: 46px 0 55px; }
+      h1 { font-size: clamp(42px, 13vw, 62px); }
+      .hero-copy { font-size: 14px; }
+      section { padding: 62px 0; }
+      .band-inner { grid-template-columns: 1fr; gap: 12px; }
+      .capability { grid-template-columns: 26px 1fr; }
+      .capability p { grid-column: 2; grid-row: 2; }
+      .status { grid-column: 2; grid-row: 3; }
+      .privacy-grid { grid-template-columns: 1fr; }
+      .privacy-item { min-height: auto; }
+      .build-panel { padding: 23px; }
+      .closing { align-items: flex-start; flex-direction: column; }
+      .art-caption { right: 15px; bottom: 15px; }
+    }
+    @media (max-height: 520px) and (min-width: 601px) {
+      .nav { min-height: 64px; }
+      .hero { padding-top: 30px; padding-bottom: 34px; gap: 26px; }
+      h1 { font-size: clamp(42px, 5vw, 60px); margin-top: 15px; margin-bottom: 13px; }
+      .hero-copy { font-size: 14px; line-height: 1.55; }
+      .actions { margin-top: 17px; }
+      .fineprint { margin-top: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="en">
+    <header class="shell nav">
+      <a class="brand" href="#top" aria-label="Qnet home"><span class="mark">q</span><span>Qnet</span></a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#build">Build</a>
+        <a class="language" href="#ru">RU</a>
+        <a class="nav-cta" href="https://github.com/TMR-TMR/Qnet.">View repository ↗</a>
+      </nav>
+    </header>
+
+    <main id="top" class="shell">
+      <section class="hero" aria-labelledby="hero-title">
+        <div>
+          <div class="eyebrow">Android · local-first · preview</div>
+          <h1 id="hero-title">Your models.<br /><span>One conversation.</span></h1>
+          <p class="hero-copy">Qnet brings on-device AI, model management, documents and optional web lookup into a single Android chat. Your local model does the inference; the interface stays out of its way.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/TMR-TMR/Qnet./releases">Get the preview <span aria-hidden="true">↗</span></a>
+            <a class="button" href="https://github.com/TMR-TMR/Qnet.">Explore the code</a>
+          </div>
+          <p class="fineprint">No model weights are bundled. Choose and download a model from Settings.</p>
+        </div>
+        <figure class="art-frame">
+          <img src="assets/qnet-cover.png" alt="Qnet cover artwork: text, code, image, audio and video flow into one local chat." />
+          <figcaption class="art-caption">Qnet cover · Canva</figcaption>
+        </figure>
+      </section>
+
+      <div class="band" aria-label="Product properties">
+        <div class="band-inner">
+          <div class="signal"><b>01</b><span>Local inference by default</span></div>
+          <div class="signal"><b>02</b><span>One chat, context-aware tools</span></div>
+          <div class="signal"><b>03</b><span>Hexagon NPU when supported</span></div>
+        </div>
+      </div>
+
+      <section id="capabilities">
+        <div class="section-head">
+          <div>
+            <div class="kicker">What is in this build</div>
+            <h2>Useful now.<br />Honest about next.</h2>
+          </div>
+          <p class="section-lede">The current preview focuses on a reliable local chat loop: download or import a model, ask in one place, bring documents and images into context, and opt into web lookup only when you need it.</p>
+        </div>
+        <div class="capability-list">
+          <article class="capability"><span class="num">01</span><h3>Local text and code</h3><p>Streaming chat through Qualcomm GenieX with GGUF models and selectable NPU, GPU or CPU compute where the model/device supports it.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">02</span><h3>Model library</h3><p>Download public model repos in Settings or import GGUF files and ZIP bundles. Model weights stay out of the APK.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">03</span><h3>Image understanding</h3><p>Attach an image to the same conversation and use a local vision-language model with a vision projection.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">04</span><h3>Documents</h3><p>Edit text extracted from TXT, Markdown, CSV, JSON, XML and text-based PDF; include it as chat context and export Markdown.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">05</span><h3>Web lookup</h3><p>Enable DuckDuckGo lookup explicitly. Results appear with source links; the query leaves the device only when this setting is on.</p><span class="status ready">OPT-IN</span></article>
+          <article class="capability"><span class="num">06</span><h3>Image, music and video generation</h3><p>Dedicated local generation engines are not connected yet. Qnet detects these requests and does not pretend that text is a generated media file.</p><span class="status next">NOT SHIPPED</span></article>
+        </div>
+
+        <div class="architecture" aria-label="Qnet request flow">
+          <div class="arch-block"><span class="arch-label">Input</span><h3>One chat surface</h3><p>Text, code, a selected image, or the document open in the editor.</p></div>
+          <div class="connector" aria-hidden="true">→</div>
+          <div class="arch-block"><span class="arch-label">Routing</span><h3>Context-aware dispatch</h3><p>Local model, VLM, document context, or opt-in web lookup based on the request.</p></div>
+          <div class="connector" aria-hidden="true">→</div>
+          <div class="arch-block"><span class="arch-label">Compute</span><h3>Device first</h3><p>GenieX chooses supported Hexagon/QNN, Adreno GPU, or CPU execution.</p></div>
+        </div>
+      </section>
+
+      <section id="privacy">
+        <div class="section-head">
+          <div><div class="kicker">Trust boundaries</div><h2>Private by default.<br />Connected by choice.</h2></div>
+          <p class="section-lede">Local inference does not mean every feature is offline. Qnet makes the network boundary explicit: model downloads and web queries are separate actions, and web search starts disabled.</p>
+        </div>
+        <div class="privacy-grid">
+          <article class="privacy-item"><span class="label">On device</span><h3>Inference and chat history</h3><p>Text generation and supported VLM image analysis use the installed runtime. Conversation history is stored in app-local preferences and can be cleared from the chat.</p></article>
+          <article class="privacy-item"><span class="label">When you download</span><h3>Model sources</h3><p>Weights are fetched from the selected Hugging Face or Qualcomm AI Hub source. Check each model’s license and device requirements before downloading.</p></article>
+          <article class="privacy-item"><span class="label">Opt-in only</span><h3>Web lookup</h3><p>Turning on web lookup sends the search query to DuckDuckGo. Returned snippets are passed to the local model as reference material and shown with links.</p></article>
+          <article class="privacy-item"><span class="label">Hardware boundary</span><h3>QNN is device and model specific</h3><p>Hexagon acceleration requires a supported Snapdragon device and compatible runtime/model bundle. A chip label alone does not guarantee an NPU path.</p></article>
+        </div>
+      </section>
+
+      <section id="build">
+        <div class="build-panel">
+          <div>
+            <div class="kicker">Build from source</div>
+            <h2>Start with the chat.<br />Add a model on device.</h2>
+            <p>Android Studio, JDK 17+, and a connected device are recommended. The app requires Android API 27 or newer. The local runtime ships ARM64 native libraries; NPU support depends on the device and model.</p>
+            <a class="button" href="https://github.com/TMR-TMR/Qnet./blob/main/README.md">Read the setup notes ↗</a>
+          </div>
+          <pre><code>git clone https://github.com/TMR-TMR/Qnet..git
+cd Qnet.
+./gradlew assembleDebug
+
+# app/build/outputs/apk/debug/app-debug.apk</code></pre>
+        </div>
+        <ul class="limits">
+          <li>PDF is edited as extracted text and exports as Markdown; visual PDF layout is not round-tripped.</li>
+          <li>Authenticated/gated Hugging Face downloads are not supported in this preview.</li>
+          <li>Image, music and video generation engines are not yet included.</li>
+          <li>The repository has no project license declared yet; see the README before reusing code.</li>
+        </ul>
+      </section>
+
+      <footer class="closing">
+        <div><strong>Qnet</strong> · Private AI. One conversation.</div>
+        <div>Built for Android · <a href="https://github.com/TMR-TMR/Qnet.">GitHub ↗</a></div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="ru" class="ru">
+    <header class="shell nav">
+      <a class="brand" href="#top"><span class="mark">q</span><span>Qnet</span></a>
+      <nav class="nav-links"><a class="language" href="#top">EN</a><a class="nav-cta" href="https://github.com/TMR-TMR/Qnet.">Репозиторий ↗</a></nav>
+    </header>
+    <main class="shell" style="padding-top:72px;min-height:75vh">
+      <div class="eyebrow">Android · локально · preview</div>
+      <h1>Твои модели.<br /><span>Один разговор.</span></h1>
+      <p class="hero-copy">Qnet объединяет локальные модели, документы, анализ изображений и добровольно включаемый веб-поиск в одном Android-чате.</p>
+      <div class="actions"><a class="button primary" href="https://github.com/TMR-TMR/Qnet./releases">Скачать preview ↗</a><a class="button" href="https://github.com/TMR-TMR/Qnet./blob/main/README.md">README</a></div>
+      <div style="height:38px"></div>
+      <div class="capability-list">
+        <article class="capability"><span class="num">01</span><h3>Чат и модели</h3><p>Потоковая локальная генерация через GenieX; загрузка публичных моделей или импорт GGUF/ZIP из настроек.</p><span class="status ready">ГОТОВО</span></article>
+        <article class="capability"><span class="num">02</span><h3>Hexagon / QNN</h3><p>Ускорение NPU доступно на совместимых Snapdragon-устройствах и для моделей, собранных под соответствующий чип.</p><span class="status ready">ЗАВИСИТ ОТ УСТРОЙСТВА</span></article>
+        <article class="capability"><span class="num">03</span><h3>Документы и поиск</h3><p>Текстовые документы и PDF с извлекаемым текстом можно редактировать и передавать в чат. Интернет-поиск выключен по умолчанию.</p><span class="status ready">ГОТОВО</span></article>
+        <article class="capability"><span class="num">04</span><h3>Генерация изображений, музыки и видео</h3><p>Локальные генераторы ещё не подключены; приложение не подменяет созданный медиафайл текстовым ответом.</p><span class="status next">НЕ ГОТОВО</span></article>
+      </div>
+      <p class="fineprint">Весов моделей в APK нет. Репозиторий пока без выбранной лицензии. Текущие ограничения и команды сборки — в README.</p>
+    </main>
+    <footer class="shell closing"><div><strong>Qnet</strong> · Приватный ИИ. Один разговор.</div><a href="https://github.com/TMR-TMR/Qnet.">GitHub ↗</a></footer>
+  </div>
+</body>
+</html>

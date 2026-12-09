@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+**/build/
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Test/build output
+*.apk
+*.aab
+*.hprof
+/tools/core-tests/.gradle/

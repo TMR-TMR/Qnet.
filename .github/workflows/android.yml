@@ -1,0 +1,74 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Run routing unit tests
+        run: ./gradlew --no-daemon -p tools/core-tests test
+
+      - name: Test and assemble Android app
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
+
+      - name: Upload preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qnet-preview-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-preview:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download preview APK
+        uses: actions/download-artifact@v4
+        with:
+          name: qnet-preview-apk
+          path: dist
+
+      - name: Publish GitHub preview release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Qnet ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          prerelease: true
+          draft: false
+          files: dist/app-debug.apk
+          body: |
+            Early preview build of Qnet.
+
+            This APK is debug-signed for testing and is not a production/release-signed build. Model weights are not bundled. See the repository README for device requirements, privacy behavior, and current limitations.
