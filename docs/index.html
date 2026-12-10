@@ -4,11 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#090d10" />
-  <meta name="description" content="Qnet is a local-first Android AI workspace: one chat for on-device models, documents, image understanding, and opt-in web lookup." />
+  <meta name="description" content="Qnet is a local-first Android AI chat. Download the latest preview APK, bring your own model, and keep inference on device when supported." />
   <meta property="og:title" content="Qnet — Private AI. One conversation." />
   <meta property="og:description" content="A local-first AI workspace for Android." />
   <meta property="og:image" content="https://tmr-tmr.github.io/Qnet./assets/qnet-cover.png" />
-  <title>Qnet — Private AI. One conversation.</title>
+  <title>Qnet — Local AI, one conversation</title>
   <link rel="icon" href="assets/qnet-mark.svg" type="image/svg+xml" />
   <style>
     :root {
@@ -47,8 +47,10 @@
     a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
     .shell { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
     .nav {
-      min-height: 82px; display: flex; align-items: center; justify-content: space-between;
-      border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 20; min-height: 76px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); background: rgba(9,13,16,.78);
+      backdrop-filter: blur(22px) saturate(1.25); -webkit-backdrop-filter: blur(22px) saturate(1.25);
     }
     .brand { display: flex; align-items: center; gap: 12px; font-weight: 650; letter-spacing: -.04em; font-size: 19px; }
     .mark {
@@ -95,7 +97,29 @@
     .band-inner { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 24px; padding: 25px 0; }
     .signal { display: flex; align-items: center; gap: 10px; color: #d4ded9; font-size: 12px; }
     .signal b { color: var(--mint); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .08em; }
+    .release-section { padding-top: 68px; }
+    .release-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+    .release-heading h2 { font-size: clamp(26px, 3.5vw, 38px); }
+    .release-tag { display: inline-flex; align-items: center; gap: 8px; color: var(--mint); font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .release-tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 14px rgba(168,242,222,.65); }
+    .edition-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+    .edition {
+      display: flex; flex-direction: column; min-height: 170px; padding: 22px 23px;
+      border: 1px solid rgba(255,255,255,.13); border-radius: 22px;
+      background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.025) 55%, rgba(168,242,222,.045));
+      box-shadow: inset 0 1px rgba(255,255,255,.11), 0 18px 48px rgba(0,0,0,.18);
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+    .edition:hover { transform: translateY(-2px); border-color: rgba(168,242,222,.38); background: linear-gradient(135deg, rgba(255,255,255,.12), rgba(255,255,255,.035) 55%, rgba(168,242,222,.075)); }
+    .edition-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .edition h3 { margin: 0; font-size: 16px; font-weight: 600; }
+    .edition-size { color: var(--mint); font: 11px var(--mono); white-space: nowrap; }
+    .edition p { margin: 9px 0 18px; max-width: 470px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .edition-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; color: var(--text); font-size: 12px; font-weight: 600; }
+    .edition-action span:last-child { color: var(--mint); font-size: 17px; }
+    .release-note { margin: 15px 0 0; color: #8d9c99; font-size: 11px; line-height: 1.6; }
     section { padding: 88px 0; }
+    section[id] { scroll-margin-top: 104px; }
     .section-head { display: grid; grid-template-columns: .8fr 1.2fr; gap: 38px; align-items: end; margin-bottom: 34px; }
     .kicker { color: var(--amber); font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; }
     h2 { margin: 12px 0 0; font-size: clamp(30px, 4vw, 48px); line-height: 1.06; letter-spacing: -.052em; font-weight: 540; text-wrap: balance; }
@@ -132,8 +156,8 @@
     .closing { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 30px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
     .closing strong { color: var(--text); }
     .ru { display: none; }
-    body:has(#ru:target) .en { display: none; }
-    #ru:target { display: block; }
+    body.lang-ru .en { display: none; }
+    body.lang-ru .ru { display: block; }
     @media (max-width: 850px) {
       .hero { grid-template-columns: 1fr; padding-top: 52px; }
       .hero-copy { max-width: 620px; }
@@ -157,6 +181,9 @@
       .hero-copy { font-size: 14px; }
       section { padding: 62px 0; }
       .band-inner { grid-template-columns: 1fr; gap: 12px; }
+      .release-section { padding-top: 52px; }
+      .release-heading { align-items: flex-start; flex-direction: column; gap: 9px; }
+      .edition-grid { grid-template-columns: 1fr; }
       .capability { grid-template-columns: 26px 1fr; }
       .capability p { grid-column: 2; grid-row: 2; }
       .status { grid-column: 2; grid-row: 3; }
@@ -184,6 +211,7 @@
     <header class="shell nav">
       <a class="brand" href="#top" aria-label="Qnet home"><span class="mark">q</span><span>Qnet</span></a>
       <nav class="nav-links" aria-label="Main navigation">
+        <a href="#download">Download</a>
         <a href="#capabilities">Capabilities</a>
         <a href="#privacy">Privacy</a>
         <a href="#build">Build</a>
@@ -218,6 +246,26 @@
         </div>
       </div>
 
+      <section id="download" class="release-section" aria-labelledby="download-title">
+        <div class="release-heading">
+          <div><div class="release-tag">Latest preview · v0.1.0-preview.2</div><h2 id="download-title">Choose the build for your device.</h2></div>
+          <a class="button" href="https://github.com/TMR-TMR/Qnet./releases/tag/v0.1.0-preview.2">Release notes ↗</a>
+        </div>
+        <div class="edition-grid">
+          <a class="edition" href="https://github.com/TMR-TMR/Qnet./releases/download/v0.1.0-preview.2/app-compatCpu-debug.apk" aria-label="Download CPU-only preview APK, 48.3 megabytes">
+            <div class="edition-top"><h3>CPU · compatible ARM64</h3><span class="edition-size">48.3 MB</span></div>
+            <p>CPU-only runtime. No QNN or Hexagon acceleration is bundled in this variant.</p>
+            <div class="edition-action"><span>Download APK</span><span aria-hidden="true">↓</span></div>
+          </a>
+          <a class="edition" href="https://github.com/TMR-TMR/Qnet./releases/download/v0.1.0-preview.2/app-snapdragon-debug.apk" aria-label="Download Snapdragon preview APK, 273.4 megabytes">
+            <div class="edition-top"><h3>Snapdragon · full runtime</h3><span class="edition-size">273.4 MB</span></div>
+            <p>Includes the Snapdragon runtime. NPU use still depends on the device and model bundle.</p>
+            <div class="edition-action"><span>Download APK</span><span aria-hidden="true">↓</span></div>
+          </a>
+        </div>
+        <p class="release-note">Both APKs are debug-signed preview builds, not production releases. CI build passed; GGUF inference has not yet been smoke-tested on a physical device. No model weights are bundled.</p>
+      </section>
+
       <section id="capabilities">
         <div class="section-head">
           <div>
@@ -230,9 +278,13 @@
           <article class="capability"><span class="num">01</span><h3>Local text and code</h3><p>Streaming chat through Qualcomm GenieX with GGUF models and selectable NPU, GPU or CPU compute where the model/device supports it.</p><span class="status ready">IN PREVIEW</span></article>
           <article class="capability"><span class="num">02</span><h3>Model library</h3><p>Download public model repos in Settings or import GGUF files and ZIP bundles. Model weights stay out of the APK.</p><span class="status ready">IN PREVIEW</span></article>
           <article class="capability"><span class="num">03</span><h3>Image understanding</h3><p>Attach an image to the same conversation and use a local vision-language model with a vision projection.</p><span class="status ready">IN PREVIEW</span></article>
-          <article class="capability"><span class="num">04</span><h3>Documents</h3><p>Edit text extracted from TXT, Markdown, CSV, JSON, XML and text-based PDF; include it as chat context and export Markdown.</p><span class="status ready">IN PREVIEW</span></article>
-          <article class="capability"><span class="num">05</span><h3>Web lookup</h3><p>Enable DuckDuckGo lookup explicitly. Results appear with source links; the query leaves the device only when this setting is on.</p><span class="status ready">OPT-IN</span></article>
-          <article class="capability"><span class="num">06</span><h3>Image, music and video generation</h3><p>Dedicated local generation engines are not connected yet. Qnet detects these requests and does not pretend that text is a generated media file.</p><span class="status next">NOT SHIPPED</span></article>
+          <article class="capability"><span class="num">04</span><h3>Documents</h3><p>Create and edit text documents; read TXT, Markdown, CSV, JSON, XML and text-based PDFs. Export Markdown or generate a new PDF from the edited text; original PDF layout is not preserved.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">05</span><h3>Model catalog</h3><p>Search public Hugging Face GGUF repos in Settings, choose a file/quantization and download directly into app storage. Size and a rough, clearly labeled speed estimate are shown.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">06</span><h3>Chat history and themes</h3><p>Conversations persist locally. Choose Glass, Warm or Midnight styling. A measured token-callback rate appears during generation.</p><span class="status ready">IN PREVIEW</span></article>
+          <article class="capability"><span class="num">07</span><h3>Model routing</h3><p>Simple heuristic: multi-step prompts can switch to a larger already-installed model when its name exposes a parameter count. It does not download models automatically or guarantee quality.</p><span class="status ready">LIMITED</span></article>
+          <article class="capability"><span class="num">08</span><h3>Web lookup</h3><p>Enable DuckDuckGo lookup explicitly. Results appear with source links; the query leaves the device only when this setting is on.</p><span class="status ready">OPT-IN</span></article>
+          <article class="capability"><span class="num">09</span><h3>Image editing and media generation</h3><p>Image editing and local image, music or video generation engines are not connected yet. Qnet does not pretend that text is a generated media file.</p><span class="status next">NOT SHIPPED</span></article>
+          <article class="capability"><span class="num">10</span><h3>Voice and Android assistant</h3><p>Speech input/output, live call mode, default-assistant role and call overlay are not shipped in this preview.</p><span class="status next">NOT SHIPPED</span></article>
         </div>
 
         <div class="architecture" aria-label="Qnet request flow">
@@ -267,14 +319,16 @@
           </div>
           <pre><code>git clone https://github.com/TMR-TMR/Qnet..git
 cd Qnet.
-./gradlew assembleDebug
+./gradlew assembleSnapdragonDebug assembleCompatCpuDebug
 
-# app/build/outputs/apk/debug/app-debug.apk</code></pre>
+# APKs are in app/build/outputs/apk/</code></pre>
         </div>
         <ul class="limits">
-          <li>PDF is edited as extracted text and exports as Markdown; visual PDF layout is not round-tripped.</li>
-          <li>Authenticated/gated Hugging Face downloads are not supported in this preview.</li>
-          <li>Image, music and video generation engines are not yet included.</li>
+          <li>PDF is edited as extracted text; export creates Markdown or a new text-based PDF, not a layout-preserving copy.</li>
+          <li>Hugging Face model search and downloads are in Settings; direct model search inside the chat is not shipped.</li>
+          <li>Gated Hugging Face repositories that require authentication are not supported.</li>
+          <li>Model routing is heuristic and only switches to larger models already installed on the device.</li>
+          <li>Image editing, media generation, voice conversation and Android default-assistant integration are not shipped.</li>
           <li>The repository has no project license declared yet; see the README before reusing code.</li>
         </ul>
       </section>
@@ -288,24 +342,91 @@ cd Qnet.
 
   <div id="ru" class="ru">
     <header class="shell nav">
-      <a class="brand" href="#top"><span class="mark">q</span><span>Qnet</span></a>
-      <nav class="nav-links"><a class="language" href="#top">EN</a><a class="nav-cta" href="https://github.com/TMR-TMR/Qnet.">Репозиторий ↗</a></nav>
+      <a class="brand" href="#ru"><span class="mark">q</span><span>Qnet</span></a>
+      <nav class="nav-links" aria-label="Главная навигация"><a href="#ru-download">Скачать</a><a href="#ru-capabilities">Возможности</a><a href="#ru-privacy">Приватность</a><a href="#ru-build">Сборка</a><a class="language" href="#top">EN</a><a class="nav-cta" href="https://github.com/TMR-TMR/Qnet.">Открыть GitHub ↗</a></nav>
     </header>
-    <main class="shell" style="padding-top:72px;min-height:75vh">
-      <div class="eyebrow">Android · локально · preview</div>
-      <h1>Твои модели.<br /><span>Один разговор.</span></h1>
-      <p class="hero-copy">Qnet объединяет локальные модели, документы, анализ изображений и добровольно включаемый веб-поиск в одном Android-чате.</p>
-      <div class="actions"><a class="button primary" href="https://github.com/TMR-TMR/Qnet./releases">Скачать preview ↗</a><a class="button" href="https://github.com/TMR-TMR/Qnet./blob/main/README.md">README</a></div>
-      <div style="height:38px"></div>
-      <div class="capability-list">
-        <article class="capability"><span class="num">01</span><h3>Чат и модели</h3><p>Потоковая локальная генерация через GenieX; загрузка публичных моделей или импорт GGUF/ZIP из настроек.</p><span class="status ready">ГОТОВО</span></article>
-        <article class="capability"><span class="num">02</span><h3>Hexagon / QNN</h3><p>Ускорение NPU доступно на совместимых Snapdragon-устройствах и для моделей, собранных под соответствующий чип.</p><span class="status ready">ЗАВИСИТ ОТ УСТРОЙСТВА</span></article>
-        <article class="capability"><span class="num">03</span><h3>Документы и поиск</h3><p>Текстовые документы и PDF с извлекаемым текстом можно редактировать и передавать в чат. Интернет-поиск выключен по умолчанию.</p><span class="status ready">ГОТОВО</span></article>
-        <article class="capability"><span class="num">04</span><h3>Генерация изображений, музыки и видео</h3><p>Локальные генераторы ещё не подключены; приложение не подменяет созданный медиафайл текстовым ответом.</p><span class="status next">НЕ ГОТОВО</span></article>
-      </div>
-      <p class="fineprint">Весов моделей в APK нет. Репозиторий пока без выбранной лицензии. Текущие ограничения и команды сборки — в README.</p>
+    <main id="ru-home" class="shell">
+      <section class="hero" aria-labelledby="ru-hero-title">
+        <div>
+          <div class="eyebrow">Android · локальные модели · preview</div>
+          <h1 id="ru-hero-title">Твои модели.<br /><span>Один разговор.</span></h1>
+          <p class="hero-copy">Qnet объединяет локальный ИИ, управление моделями, документы и опциональный веб-поиск в одном чате Android. Модель обрабатывает запросы на устройстве, когда выбранный runtime и модель это поддерживают.</p>
+          <div class="actions"><a class="button primary" href="https://github.com/TMR-TMR/Qnet./releases">Скачать preview <span aria-hidden="true">↗</span></a><a class="button" href="https://github.com/TMR-TMR/Qnet.">Исходный код</a></div>
+          <p class="fineprint">Веса моделей не входят в APK. Выберите и загрузите модель в настройках приложения.</p>
+        </div>
+        <figure class="art-frame"><img src="assets/qnet-cover.png" alt="Обложка Qnet: текст, код, изображения, звук и видео сходятся в локальном чате." /><figcaption class="art-caption">Обложка Qnet · Canva</figcaption></figure>
+      </section>
+
+      <div class="band" aria-label="Особенности продукта"><div class="band-inner">
+        <div class="signal"><b>01</b><span>Локальная обработка по умолчанию</span></div><div class="signal"><b>02</b><span>Один чат и контекстные инструменты</span></div><div class="signal"><b>03</b><span>Hexagon NPU — если совместимы устройство и модель</span></div>
+      </div></div>
+
+      <section id="ru-download" class="release-section" aria-labelledby="ru-download-title">
+        <div class="release-heading">
+          <div><div class="release-tag">Последний preview · v0.1.0-preview.2</div><h2 id="ru-download-title">Выберите сборку для устройства.</h2></div>
+          <a class="button" href="https://github.com/TMR-TMR/Qnet./releases/tag/v0.1.0-preview.2">Описание релиза ↗</a>
+        </div>
+        <div class="edition-grid">
+          <a class="edition" href="https://github.com/TMR-TMR/Qnet./releases/download/v0.1.0-preview.2/app-compatCpu-debug.apk" aria-label="Скачать CPU-only APK, 48,3 мегабайта">
+            <div class="edition-top"><h3>CPU · ARM64</h3><span class="edition-size">48,3 МБ</span></div>
+            <p>Только CPU. В эту сборку не входят QNN и ускорение Hexagon.</p>
+            <div class="edition-action"><span>Скачать APK</span><span aria-hidden="true">↓</span></div>
+          </a>
+          <a class="edition" href="https://github.com/TMR-TMR/Qnet./releases/download/v0.1.0-preview.2/app-snapdragon-debug.apk" aria-label="Скачать Snapdragon APK, 273,4 мегабайта">
+            <div class="edition-top"><h3>Snapdragon · полный runtime</h3><span class="edition-size">273,4 МБ</span></div>
+            <p>Включает Snapdragon runtime. Использование NPU зависит от устройства и модельного бандла.</p>
+            <div class="edition-action"><span>Скачать APK</span><span aria-hidden="true">↓</span></div>
+          </a>
+        </div>
+        <p class="release-note">Обе APK — debug-сборки для тестирования, не production-релиз. CI сборка прошла; GGUF на реальном телефоне ещё не проверялся. Веса моделей в APK не входят.</p>
+      </section>
+
+      <section id="ru-capabilities">
+        <div class="section-head"><div><div class="kicker">Что есть в этой сборке</div><h2>Работает сейчас.<br />Без обещаний лишнего.</h2></div><p class="section-lede">Текущая preview-версия сосредоточена на локальном чате: загрузка или импорт модели, документы и изображения в контексте беседы, а веб-поиск включается только по желанию.</p></div>
+        <div class="capability-list">
+          <article class="capability"><span class="num">01</span><h3>Локальный текст и код</h3><p>Потоковая генерация через Qualcomm GenieX с GGUF; NPU, GPU или CPU используются только при совместимости устройства и модели.</p><span class="status ready">В PREVIEW</span></article>
+          <article class="capability"><span class="num">02</span><h3>Каталог моделей</h3><p>Поиск публичных GGUF-репозиториев Hugging Face в настройках, выбор файла/квантования и прямая загрузка в хранилище приложения.</p><span class="status ready">В PREVIEW</span></article>
+          <article class="capability"><span class="num">03</span><h3>Понимание изображений</h3><p>Прикрепите изображение к сообщению и задайте вопрос локальной vision-language модели с совместимой vision-проекцией.</p><span class="status ready">В PREVIEW</span></article>
+          <article class="capability"><span class="num">04</span><h3>Документы</h3><p>Создание и редактирование текста; чтение TXT, Markdown, CSV, JSON, XML и PDF с текстовым слоем. Можно экспортировать Markdown или создать PDF из текста, но не сохранить исходную вёрстку PDF.</p><span class="status ready">В PREVIEW</span></article>
+          <article class="capability"><span class="num">05</span><h3>История и оформление</h3><p>История бесед хранится локально. Доступны темы «Стекло», «Тёплая» и «Ночная»; скорость токенов отображается только по фактическим callback генерации.</p><span class="status ready">В PREVIEW</span></article>
+          <article class="capability"><span class="num">06</span><h3>Маршрутизация моделей</h3><p>Ограниченная эвристика может переключить многошаговый запрос на уже установленную модель большего размера. Она не загружает модели автоматически и не гарантирует качество.</p><span class="status ready">ОГРАНИЧЕННО</span></article>
+          <article class="capability"><span class="num">07</span><h3>Веб-поиск</h3><p>DuckDuckGo включается отдельно. При включённой настройке поисковый запрос покидает устройство; найденные ссылки показываются в чате.</p><span class="status ready">ПО ЖЕЛАНИЮ</span></article>
+          <article class="capability"><span class="num">08</span><h3>Редактирование и генерация медиа</h3><p>Редактор изображений и локальные генераторы изображений, музыки и видео пока не подключены. Qnet не выдаёт текст за созданный медиафайл.</p><span class="status next">НЕ ГОТОВО</span></article>
+          <article class="capability"><span class="num">09</span><h3>Голос и Android Assistant</h3><p>Голосовой ввод/вывод, разговорный режим, выбор ассистента по умолчанию и экран звонка пока не входят в эту версию.</p><span class="status next">НЕ ГОТОВО</span></article>
+        </div>
+        <div class="architecture" aria-label="Путь запроса в Qnet"><div class="arch-block"><span class="arch-label">Ввод</span><h3>Один чат</h3><p>Текст, код, выбранное изображение или открытый документ.</p></div><div class="connector" aria-hidden="true">→</div><div class="arch-block"><span class="arch-label">Маршрутизация</span><h3>По контексту</h3><p>Локальная модель, VLM, документ или включённый веб-поиск — в зависимости от запроса.</p></div><div class="connector" aria-hidden="true">→</div><div class="arch-block"><span class="arch-label">Вычисления</span><h3>На устройстве</h3><p>GenieX выбирает совместимый Hexagon/QNN, Adreno GPU или CPU backend.</p></div></div>
+      </section>
+
+      <section id="ru-privacy"><div class="section-head"><div><div class="kicker">Границы доверия</div><h2>Приватно по умолчанию.<br />Сеть — по выбору.</h2></div><p class="section-lede">Локальная генерация не означает, что каждая функция работает офлайн. Загрузка моделей и веб-поиск — отдельные сетевые действия; веб-поиск по умолчанию выключен.</p></div>
+        <div class="privacy-grid">
+          <article class="privacy-item"><span class="label">На устройстве</span><h3>Инференс и история</h3><p>Текст и поддерживаемый анализ изображений выполняются установленным runtime. История чатов хранится в локальном хранилище приложения.</p></article>
+          <article class="privacy-item"><span class="label">При загрузке</span><h3>Источники моделей</h3><p>Файлы загружаются из выбранного Hugging Face или Qualcomm AI Hub источника. Перед скачиванием проверьте лицензию и требования модели.</p></article>
+          <article class="privacy-item"><span class="label">Только после включения</span><h3>Веб-поиск</h3><p>При включённом поиске запрос передаётся DuckDuckGo. Результаты поступают локальной модели как справочный контекст и отображаются со ссылками.</p></article>
+          <article class="privacy-item"><span class="label">Ограничение оборудования</span><h3>QNN зависит от чипа</h3><p>Hexagon acceleration требует поддерживаемого Snapdragon и совместимой модели/runtime. Одной маркировки чипа недостаточно.</p></article>
+        </div>
+      </section>
+
+      <section id="ru-build"><div class="build-panel"><div><div class="kicker">Сборка из исходников</div><h2>Начните с чата.<br />Добавьте модель на устройстве.</h2><p>Нужны Android Studio, JDK 17+ и Android API 27+. Нативный runtime рассчитан на ARM64; доступность NPU зависит от устройства и модели.</p><a class="button" href="https://github.com/TMR-TMR/Qnet./blob/main/README.md">Инструкция в README ↗</a></div><pre><code>git clone https://github.com/TMR-TMR/Qnet..git
+cd Qnet.
+./gradlew assembleDebug
+
+# Для CI проверяются оба runtime-варианта</code></pre></div>
+        <ul class="limits"><li>PDF редактируется как извлечённый текст; экспорт создаёт новый файл, исходная вёрстка не восстанавливается.</li><li>Загрузка закрытых Hugging Face репозиториев с авторизацией пока не поддержана.</li><li>Редактирование изображений, генерация медиа и голосовые/assistant-функции пока не готовы.</li><li>В репозитории пока не указана лицензия проекта; условия повторного использования уточняйте в README.</li></ul>
+      </section>
+      <footer class="closing"><div><strong>Qnet</strong> · Приватный ИИ. Один разговор.</div><div>Для Android · <a href="https://github.com/TMR-TMR/Qnet.">GitHub ↗</a></div></footer>
     </main>
-    <footer class="shell closing"><div><strong>Qnet</strong> · Приватный ИИ. Один разговор.</div><a href="https://github.com/TMR-TMR/Qnet.">GitHub ↗</a></footer>
   </div>
-</body>
+  <script>
+    const syncLanguage = () => {
+      const russian = location.hash.startsWith('#ru');
+      document.documentElement.lang = russian ? 'ru' : 'en';
+      document.body.classList.toggle('lang-ru', russian);
+      requestAnimationFrame(() => {
+        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        if (target) target.scrollIntoView({ block: 'start' });
+      });
+    };
+    window.addEventListener('hashchange', syncLanguage);
+    syncLanguage();
+  </script>
 </html>

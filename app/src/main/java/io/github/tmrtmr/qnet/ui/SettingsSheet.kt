@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +35,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.tmrtmr.qnet.QnetUiState
 import io.github.tmrtmr.qnet.models.ModelPreset
+import io.github.tmrtmr.qnet.data.HuggingFaceModelCard
+import io.github.tmrtmr.qnet.data.HuggingFaceModelFile
+import io.github.tmrtmr.qnet.core.HuggingFaceModelSupport
 import io.github.tmrtmr.qnet.models.recommendedModels
 import io.github.tmrtmr.qnet.ui.theme.QnetAmber
 import io.github.tmrtmr.qnet.ui.theme.QnetBorder
@@ -57,12 +67,16 @@ fun SettingsSheet(
     onDownloadCustom: () -> Unit,
     onCustomRepositoryChange: (String) -> Unit,
     onCustomPrecisionChange: (String) -> Unit,
+    onSearchHuggingFace: () -> Unit,
+    onHuggingFaceQueryChange: (String) -> Unit,
+    onDownloadHuggingFaceFile: (HuggingFaceModelCard, HuggingFaceModelFile) -> Unit,
     onSelectModel: (String) -> Unit,
     onRemoveModel: (String) -> Unit,
     onRefreshModels: () -> Unit,
     onInternetChanged: (Boolean) -> Unit,
     onComputeUnitChanged: (String) -> Unit,
     onChipsetChanged: (String) -> Unit,
+    onThemeChanged: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -98,6 +112,19 @@ fun SettingsSheet(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionHeading("Оформление", "Выберите характер интерфейса.")
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf("glass" to "Стекло", "warm" to "Тёплый", "midnight" to "Ночной").forEach { (id, label) ->
+                    FilterChip(
+                        selected = state.themeId == id,
+                        onClick = { onThemeChanged(id) },
+                        label = { Text(label, fontSize = 11.sp) },
+                    )
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionHeading("Библиотека моделей", "Скачайте модель внутри приложения или импортируйте файл.")
             if (state.modelBusy) {
                 Surface(color = QnetSurface, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, QnetBorder)) {
@@ -108,12 +135,39 @@ fun SettingsSheet(
                     }
                 }
             }
+            OutlinedTextField(
+                value = state.hfSearchQuery,
+                onValueChange = onHuggingFaceQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Поиск на Hugging Face") },
+                placeholder = { Text("название модели, например Qwen3 0.6B") },
+                singleLine = true,
+                enabled = !state.hfSearchBusy && !state.modelBusy,
+            )
+            Button(
+                onClick = onSearchHuggingFace,
+                enabled = !state.hfSearchBusy && !state.modelBusy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (state.hfSearchBusy) "Ищу публичные GGUF…" else "Найти модели") }
+            Text("Показываются цельные GGUF; файлы, разбитые на части, пока не загружаются.", color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            state.hfSearchError?.let { error ->
+                Text(error, color = QnetAmber, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+            state.hfSearchResults.forEach { model ->
+                HfResultCard(
+                    model = model,
+                    downloadEnabled = state.runtimeReady && !state.modelBusy,
+                    cpuOnlyRuntime = state.cpuOnlyRuntime,
+                    onDownload = { file -> onDownloadHuggingFaceFile(model, file) },
+                )
+            }
             recommendedModels.forEach { preset ->
                 ModelPresetCard(
                     preset = preset,
                     installed = preset.repository in state.models,
                     selected = preset.repository == state.selectedModel,
                     busy = state.modelBusy,
+                    downloadEnabled = state.runtimeReady && !state.modelBusy && !(state.cpuOnlyRuntime && preset.chipsetRequired),
                     onDownload = { onDownloadPreset(preset) },
                     onSelect = { onSelectModel(preset.repository) },
                 )
@@ -128,13 +182,10 @@ fun SettingsSheet(
                     singleLine = true,
                     enabled = !state.modelBusy,
                 )
-                OutlinedTextField(
+                QuantizationDropdown(
                     value = state.customPrecision,
-                    onValueChange = onCustomPrecisionChange,
-                    modifier = Modifier.width(86.dp),
-                    label = { Text("Квант.") },
-                    singleLine = true,
-                    enabled = !state.modelBusy,
+                    onSelect = onCustomPrecisionChange,
+                    modifier = Modifier.width(128.dp),
                 )
             }
             Button(
@@ -193,30 +244,48 @@ fun SettingsSheet(
         HorizontalDivider(color = QnetBorder)
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionHeading("Ускоритель", "Авто выберет рекомендуемый backend для модели.")
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf("auto" to "Авто", "npu" to "Hexagon NPU", "gpu" to "GPU", "cpu" to "CPU").forEach { (value, label) ->
-                    FilterChip(
-                        selected = state.computeUnit == value,
-                        onClick = { onComputeUnitChanged(value) },
-                        label = { Text(label, fontSize = 11.sp) },
-                    )
+            SectionHeading("Ускоритель", "Авто выберет доступный backend для модели.")
+            if (state.cpuOnlyRuntime) {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("auto" to "Авто · CPU", "cpu" to "CPU").forEach { (value, label) ->
+                        FilterChip(
+                            selected = state.computeUnit == value,
+                            onClick = { onComputeUnitChanged(value) },
+                            label = { Text(label, fontSize = 11.sp) },
+                        )
+                    }
                 }
+                Text(
+                    "Эта сборка работает только на CPU на совместимых Snapdragon ARM64-устройствах. Для GPU/Hexagon NPU установите Snapdragon APK из релиза.",
+                    color = QnetMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("auto" to "Авто", "npu" to "Hexagon NPU", "gpu" to "GPU", "cpu" to "CPU").forEach { (value, label) ->
+                        FilterChip(
+                            selected = state.computeUnit == value,
+                            onClick = { onComputeUnitChanged(value) },
+                            label = { Text(label, fontSize = 11.sp) },
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = state.chipset,
+                    onValueChange = onChipsetChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("ID чипсета для Qualcomm AI Hub") },
+                    placeholder = { Text("SM8750 или SM8850") },
+                    singleLine = true,
+                )
+                Text(
+                    "Модели Qualcomm AI Hub предварительно собраны для конкретного SoC и работают только на совместимом Hexagon NPU. Для GGUF выбирайте NPU, GPU или CPU.",
+                    color = QnetMuted,
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                )
             }
-            OutlinedTextField(
-                value = state.chipset,
-                onValueChange = onChipsetChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("ID чипсета для Qualcomm AI Hub") },
-                placeholder = { Text("SM8750 или SM8850") },
-                singleLine = true,
-            )
-            Text(
-                "Модели Qualcomm AI Hub предварительно собраны для конкретного SoC и работают только на совместимом Hexagon NPU. Для GGUF выбирайте NPU, GPU или CPU.",
-                color = QnetMuted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
-            )
         }
 
         HorizontalDivider(color = QnetBorder)
@@ -233,11 +302,89 @@ fun SettingsSheet(
 }
 
 @Composable
+private fun QuantizationDropdown(
+    value: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier) {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Квантование · $value", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
+            listOf("Q2_K", "Q3_K_M", "Q4_0", "Q4_K_M", "Q5_K_M", "Q6_K", "Q8_0", "F16").forEach { quant ->
+                DropdownMenuItem(
+                    text = { Text(quant) },
+                    onClick = { onSelect(quant); expanded = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HfResultCard(
+    model: HuggingFaceModelCard,
+    downloadEnabled: Boolean,
+    cpuOnlyRuntime: Boolean,
+    onDownload: (HuggingFaceModelFile) -> Unit,
+) {
+    var expanded by remember(model.repository) { mutableStateOf(false) }
+    var selected by remember(model.repository) { mutableStateOf(model.files.first()) }
+    val selectedSizeSupported = HuggingFaceModelSupport.isDownloadSizeSupported(selected.sizeBytes)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = QnetSurface,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, QnetBorder),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(model.repository, color = QnetText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("${model.downloads} загрузок", color = QnetMuted, fontSize = 10.sp)
+            Text(HuggingFaceModelSupport.compatibilityHint(cpuOnlyRuntime), color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${selected.quantization} · ${HuggingFaceModelSupport.formatBytes(selected.sizeBytes)}", color = QnetText, fontSize = 12.sp)
+                    Text(HuggingFaceModelSupport.speedHint(selected.sizeBytes), color = QnetMuted, fontSize = 10.sp)
+                }
+                OutlinedButton(onClick = { expanded = true }) { Text("Квант. ▾", fontSize = 10.sp) }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
+                    model.files.forEach { file ->
+                        DropdownMenuItem(
+                            text = { Text("${file.quantization} · ${HuggingFaceModelSupport.formatBytes(file.sizeBytes)}", fontSize = 11.sp) },
+                            onClick = { selected = file; expanded = false },
+                        )
+                    }
+                }
+            }
+            Text("Скорость — грубая оценка по размеру файла, не замер; реальная скорость зависит от устройства и контекста.", color = QnetMuted, fontSize = 10.sp, lineHeight = 14.sp)
+            if (!selectedSizeSupported) {
+                Text(
+                    "Размер неизвестен или превышает лимит ${HuggingFaceModelSupport.formatBytes(HuggingFaceModelSupport.MAX_DOWNLOAD_BYTES)}.",
+                    color = QnetAmber,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                )
+            }
+            Button(
+                onClick = { onDownload(selected) },
+                enabled = downloadEnabled && selectedSizeSupported,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (selectedSizeSupported) "Скачать ${selected.quantization} в приложение" else "Файл недоступен для загрузки")
+            }
+        }
+    }
+}
+
+@Composable
 private fun ModelPresetCard(
     preset: ModelPreset,
     installed: Boolean,
     selected: Boolean,
     busy: Boolean,
+    downloadEnabled: Boolean,
     onDownload: () -> Unit,
     onSelect: () -> Unit,
 ) {
@@ -259,7 +406,7 @@ private fun ModelPresetCard(
                     Text(if (selected) "Выбрана" else "Выбрать модель")
                 }
             } else {
-                OutlinedButton(onClick = onDownload, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = onDownload, enabled = downloadEnabled, modifier = Modifier.fillMaxWidth()) {
                     Text("Загрузить в библиотеку")
                 }
             }

@@ -5,7 +5,11 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import io.github.tmrtmr.qnet.core.PdfTextLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
@@ -50,6 +54,61 @@ object DocumentService {
         val output = context.contentResolver.openOutputStream(uri)
             ?: error("Не удалось открыть место для сохранения")
         OutputStreamWriter(output, StandardCharsets.UTF_8).use { writer -> writer.write(text) }
+    }
+
+    suspend fun writePdf(context: Context, uri: Uri, title: String, text: String) = withContext(Dispatchers.IO) {
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val output = context.contentResolver.openOutputStream(uri) ?: error("Не удалось открыть место для сохранения PDF")
+        val fontFile = java.io.File("/system/fonts/Roboto-Regular.ttf")
+        require(fontFile.isFile) { "В системе не найден шрифт Roboto для создания PDF." }
+        PDDocument().use { document ->
+            val font = java.io.FileInputStream(fontFile).use { fontInput -> PDType0Font.load(document, fontInput) }
+            val pageWidth = 612f
+            val margin = 52f
+            val fontSize = 11f
+            val lineHeight = 15f
+            val maxWidth = pageWidth - margin * 2
+            val lines = buildList {
+                addAll(wrapPdfLine(title.ifBlank { "Документ" }, font, fontSize, maxWidth))
+                add("")
+                text.replace("\r", "").split("\n").forEach { paragraph ->
+                    addAll(wrapPdfLine(paragraph, font, fontSize, maxWidth))
+                }
+            }
+            var page = PDPage()
+            document.addPage(page)
+            var stream = PDPageContentStream(document, page)
+            var y = page.mediaBox.height - margin
+            try {
+                for (line in lines) {
+                    if (y < margin + lineHeight) {
+                        stream.close()
+                        page = PDPage()
+                        document.addPage(page)
+                        stream = PDPageContentStream(document, page)
+                        y = page.mediaBox.height - margin
+                    }
+                    stream.beginText()
+                    stream.setFont(font, fontSize)
+                    stream.newLineAtOffset(margin, y)
+                    stream.showText(line)
+                    stream.endText()
+                    y -= lineHeight
+                }
+            } finally {
+                stream.close()
+            }
+            output.use(document::save)
+        }
+    }
+
+    private fun wrapPdfLine(text: String, font: PDType0Font, fontSize: Float, maxWidth: Float): List<String> = try {
+        PdfTextLayout.wrap(text, maxWidth) { candidate -> font.getStringWidth(candidate) * fontSize / 1000f }
+    } catch (error: Exception) {
+        throw IllegalArgumentException(
+            "Шрифт Roboto не поддерживает один или несколько символов документа. Замените их и экспортируйте PDF повторно.",
+            error,
+        )
     }
 
     fun displayName(context: Context, uri: Uri): String {

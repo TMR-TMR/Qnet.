@@ -17,7 +17,12 @@ import com.geniex.sdk.bean.ModelPullInput
 import com.geniex.sdk.bean.VlmChatMessage
 import com.geniex.sdk.bean.VlmContent
 import com.geniex.sdk.bean.VlmCreateInput
+import io.github.tmrtmr.qnet.BuildConfig
 import io.github.tmrtmr.qnet.core.ChatEntry
+import io.github.tmrtmr.qnet.core.GenieXDeviceSupport
+import io.github.tmrtmr.qnet.core.RuntimeBackendSelector
+import io.github.tmrtmr.qnet.core.RuntimeErrorFormatter
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.Mutex
@@ -34,11 +39,29 @@ class GenieXRuntime(context: Context) {
     private var llm: LlmWrapper? = null
     private var vlm: VlmWrapper? = null
 
-    fun supportsNativeRuntime(): Boolean = Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
+    fun supportsNativeRuntime(): Boolean = runtimeUnavailableReason() == null
+
+    private fun runtimeUnavailableReason(): String? {
+        val socManufacturer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER.orEmpty() else ""
+        val cpuFeatures = runCatching {
+            File("/proc/cpuinfo").useLines { lines ->
+                lines.filter { it.trimStart().startsWith("Features", ignoreCase = true) }
+                    .flatMap { it.substringAfter(':').trim().split(Regex("\\s+")) }
+                    .toSet()
+            }
+        }.getOrDefault(emptySet())
+        return GenieXDeviceSupport.unsupportedReason(
+            supportedAbis = Build.SUPPORTED_ABIS.toList(),
+            socManufacturer = socManufacturer,
+            hardware = Build.HARDWARE.orEmpty(),
+            cpuFeatures = cpuFeatures,
+            cpuOnly = BuildConfig.QNET_CPU_ONLY,
+        )
+    }
 
     suspend fun initialize(): Result<Unit> = withContext(Dispatchers.IO) {
-        if (!supportsNativeRuntime()) {
-            return@withContext Result.failure(IllegalStateException("Для локального runtime нужен Android ARM64."))
+        runtimeUnavailableReason()?.let { message ->
+            return@withContext Result.failure(IllegalStateException(message))
         }
         runCatching<Unit> {
             var errorMessage: String? = null
@@ -145,19 +168,23 @@ class GenieXRuntime(context: Context) {
         if (llm != null && activeModel == modelName && activeComputeUnit == computeUnit) return@withLock llm!!
         clearLoadedModel()
         val paths = ModelManagerWrapper.getPaths(modelName) ?: error("Модель не найдена в локальном хранилище")
-        val unit = computeUnitFor(paths, computeUnit)
+        val runtimeId = RuntimeBackendSelector.resolve(paths.model_path, paths.runtime_id)
+            ?: error("Не удалось определить runtime для модели ${paths.model_path}. Для GGUF нужен движок llama.cpp.")
+        val unit = computeUnitFor(runtimeId, computeUnit)
         val created = LlmWrapper.builder()
             .llmCreateInput(
                 LlmCreateInput(
                     model_path = paths.model_path,
                     tokenizer_path = paths.tokenizer_path,
                     config = ModelConfig(),
-                    runtime_id = paths.runtime_id,
+                    runtime_id = runtimeId,
                     compute_unit = unit,
                 ),
             )
             .build()
-            .getOrThrow()
+            .getOrElse { failure ->
+                throw IllegalStateException(RuntimeErrorFormatter.format(runtimeId, paths.model_path, failure.message), failure)
+            }
         llm = created
         activeModel = modelName
         activeComputeUnit = computeUnit
@@ -170,18 +197,23 @@ class GenieXRuntime(context: Context) {
         clearLoadedModel()
         val paths = ModelManagerWrapper.getPaths(modelName) ?: error("Модель не найдена в локальном хранилище")
         require(!paths.mmproj_path.isNullOrBlank()) { "Эта модель не содержит vision-проекцию. Выберите VLM из библиотеки моделей." }
+        val runtimeId = RuntimeBackendSelector.resolve(paths.model_path, paths.runtime_id)
+            ?: error("Не удалось определить runtime для vision-модели. Нужен поддерживаемый локальный VLM.")
+        val unit = computeUnitFor(runtimeId, computeUnit)
         val created = VlmWrapper.builder()
             .vlmCreateInput(
                 VlmCreateInput(
                     model_path = paths.model_path,
                     mmproj_path = paths.mmproj_path,
                     config = ModelConfig(),
-                    runtime_id = paths.runtime_id,
-                    compute_unit = computeUnitFor(paths, computeUnit),
+                    runtime_id = runtimeId,
+                    compute_unit = unit,
                 ),
             )
             .build()
-            .getOrThrow()
+            .getOrElse { failure ->
+                throw IllegalStateException(RuntimeErrorFormatter.format(runtimeId, paths.model_path, failure.message), failure)
+            }
         vlm = created
         activeModel = modelName
         activeComputeUnit = computeUnit
@@ -189,8 +221,14 @@ class GenieXRuntime(context: Context) {
         created
     }
 
-    private fun computeUnitFor(paths: ModelPaths, requested: String): String? {
-        if (paths.runtime_id == "qairt") return null
+    private fun computeUnitFor(runtimeId: String, requested: String): String? {
+        if (BuildConfig.QNET_CPU_ONLY) {
+            require(runtimeId != "qairt") {
+                "Эта модель требует QNN/Hexagon NPU. Установите Snapdragon-версию приложения."
+            }
+            return "cpu"
+        }
+        if (runtimeId == "qairt") return null
         return requested.takeUnless { it == "auto" }
     }
 
